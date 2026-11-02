@@ -1,78 +1,39 @@
 # RS1 — Modul 2 — Vodič (19.10.2026.)
 
-> **Cilj ovog dokumenta:** Da možeš drugi modul doslovno pratiti korak po korak.
-> **Pravilo:** Prvo pročitaj šta starter već ima, zatim dopuni. Uzorak za 1:N je `Order` + `OrderItem`.
-> **Izvor:** PDF `RS1-ispit-2026-10-19-starter-projekat-II-modul.pdf` + starter projekat.
-> **Mjerodavan je tekst zadatka**, ne slike u PDF-u.
-> **Ovaj vodič je samostalan** — ne trebaš imati urađen Modul 1 da radiš pakete.
+> **Cilj:** Da na ispitu možeš prepisati cijele fajlove, redom. Prvo cijeli backend, pa tek frontend.
+> **Pravilo:** Ne izmišljaj edit, delete, modal ni filter. Lista na backendu već radi. Ti dodaješ stavke, migraciju i `POST`.
+> **Izvor:** PDF `RS1-ispit-2026-10-19-starter-projekat-II-modul.pdf` + starter.
+> **Mjerodavan je tekst zadatka**, ne slike.
+> **Ovaj vodič je samostalan.** Modul 1 (nabavke) ne mora biti urađen.
+
+Svaki korak ispod ima **cijeli fajl**. Ako piše „novi fajl“, kreiraš ga i zalijepiš kod. Ako piše „zamijeni cijeli fajl“, obrišeš stari sadržaj i zalijepiš ovaj. Ne lijepe se komadići jedni preko drugih.
 
 ---
 
 ## Sadržaj
 
 1. [Šta se traži](#1-šta-se-traži)
-2. [Šta ovaj vodič NIJE](#2-šta-ovaj-vodič-nije)
-3. [Razlika između Modula 1 i Modula 2](#3-razlika-između-modula-1-i-modula-2)
-4. [Priprema okruženja na ispitu](#4-priprema-okruženja-na-ispitu)
-5. [Šta starter već ima, a šta ti moraš napraviti](#5-šta-starter-već-ima-a-šta-ti-moraš-napraviti)
-6. [Pregled arhitekture](#6-pregled-arhitekture)
-7. [Mapa pojmova](#7-mapa-pojmova)
-8. [Kako čitati ovaj zadatak](#8-kako-čitati-ovaj-zadatak)
-9. [Bodovna tabela](#9-bodovna-tabela)
-10. [Backend — korak po korak](#10-backend--korak-po-korak)
-11. [Frontend — korak po korak](#11-frontend--korak-po-korak)
-12. [Vizuelni tok rješenja](#12-vizuelni-tok-rješenja)
-13. [Kako testirati](#13-kako-testirati)
-14. [Najčešće greške i debug](#14-najčešće-greške-i-debug)
-15. [Završna checklista prije predaje](#15-završna-checklist-prije-predaje)
-16. [Kako razmišljati na ispitu](#16-kako-razmišljati-na-ispitu)
-17. [Rječnik pojmova](#17-rječnik-pojmova)
+2. [Šta ne raditi](#2-šta-ne-raditi)
+3. [Bodovi](#3-bodovi)
+4. [Priprema](#4-priprema)
+5. [Šta starter već ima](#5-šta-starter-već-ima)
+6. [Backend — kompletni fajlovi](#6-backend--kompletni-fajlovi)
+7. [Frontend — kompletni fajlovi](#7-frontend--kompletni-fajlovi)
+8. [Kako testirati](#8-kako-testirati)
+9. [Najčešće greške](#9-najčešće-greške)
+10. [Checklista](#10-checklista)
 
 ---
 
 ## 1. Šta se traži
 
-Na ispitu iz **Razvoja softvera I** od **19.10.2026.**, **Modul 2** su **Paketi proizvoda**.
+Sidebar: **Modul 2 — Paketi proizvoda**, ruta `/admin/product-bundles`.
 
-U sidebaru: **„Modul 2 — Paketi proizvoda“** → `/admin/product-bundles`.
+Paket je zaglavlje + više stavki. Jedan `POST /ProductBundles` snima roditelja i djecu zajedno. Nema izmjene, nema brisanja, nema modala. Uklanjanje reda iz forme nije brisanje iz baze.
 
-Paket je ponuda u kojoj se **više proizvoda prodaje zajedno**, uz popust na ukupnu cijenu. Jedan paket ima:
+Klijent šalje samo:
 
-- **Zaglavlje (master):** oznaka, naziv, popust
-- **Stavke (detail):** više redova proizvoda
-
-To je **master-detail**, nije klasičan CRUD.
-
-### Šta korisnik radi
-
-1. Vidi **listu** paketa (paginacija). Na početku je lista **prazna** — to je OK, seed nema paketa.
-2. Klikne **Novi paket**.
-3. Unese zaglavlje + najmanje dvije stavke.
-4. Sačuva. Sistem snimi **roditelja i djecu zajedno**, izračuna iznose na backendu, vrati se na listu.
-
-**Nema** uređivanja paketa. **Nema** brisanja paketa. **Nema** modala. Uklanjanje reda iz forme nije brisanje iz baze.
-
-### Master-detail jednom rečenicom
-
-Jedan `ProductBundleEntity` ima više `ProductBundleItemEntity`. U Angularu to je `FormGroup` + `FormArray`. U bazi relacija **1:N**. Jedan `POST /ProductBundles` šalje cijeli dokument.
-
-### Obavezna pravila (crveni okvir)
-
-- Backend: **CQRS**
-- Frontend: **Reactive Forms** (ovdje i `FormArray`)
-- **Toast** za uspjeh i grešku
-- **Paginacija** na listi
-- II modul **nema** delete ni potvrdni modal
-- Ne troši vrijeme na dizajn
-- **Ne mijenjaj** `Product.Price` ni `Product.StockQuantity`
-- Paket **ne mijenja zalihu**
-- Ne koristi narudžbe ni plaćanja
-
-### Obavezne rute (imena se ne smiju mijenjati)
-
-```
-GET  /ProductBundles?paging.page=1&paging.pageSize=5
-POST /ProductBundles
+```json
 {
   "code": "PAK-0001",
   "name": "Paket za kancelariju",
@@ -83,302 +44,157 @@ POST /ProductBundles
 
 Uspjeh vraća **novi Id**.
 
-Klijent **ne šalje** `unitPrice`, `lineAmount`, `totalAmount`, `bundlePrice`, `itemsCount`. To backend sam računa iz baze.
+Backend sam čita cijenu iz baze i računa:
+
+| Polje | Formula |
+|-------|---------|
+| `UnitPrice` | `Product.Price` u trenutku snimanja |
+| `LineAmount` | `Round(Quantity * UnitPrice, 2, AwayFromZero)` |
+| `ItemsCount` | broj stavki |
+| `TotalAmount` | suma svih `LineAmount` |
+| `BundlePrice` | `Round(TotalAmount * (100 - DiscountPercent) / 100, 2, AwayFromZero)` |
+| `CreatedAtUtc` | serversko UTC sada (interceptor, ne klijent) |
+
+Primjer iz PDF-a: Tastatura 20,00 × 3 = 60,00, Monitor 150,00 × 2 = 300,00, Mis 10,00 × 4 = 40,00. Ukupno **400,00**. Popust 25 % → cijena paketa **300,00**.
+
+Zaliha se ne mijenja. `Product.Price` i `Product.StockQuantity` se ne diraju. Narudžbe i plaćanja se ne koriste.
+
+### Pravila
+
+| Pravilo | Gdje | HTTP |
+|---------|------|------|
+| Oznaka nakon Trim: 5–20 znakova i počinje sa `PAK-` (case-sensitive) | FE + BE validator | 400 |
+| Naziv obavezan, nakon Trim najviše 200 | FE + BE validator | 400 |
+| Popust cijeli broj 0–50 | FE + BE validator | 400 |
+| Najmanje dvije stavke | FE + BE validator | 400 |
+| Proizvod obavezan, `ProductId > 0`, i postoji neobrisan | FE obavezan; BE postojanje | 400 ako ne postoji |
+| Količina cijeli broj 1–100 | FE + BE validator | 400 |
+| Jedan proizvod samo jednom; nema spajanja; ništa se ne snima | FE forma + BE handler | 409 |
+| Popust **veći od** 20 % traži najmanje 3 stavke. Tačno 20 % sa dvije stavke prolazi | FE forma + BE handler | 409 |
+| Oznaka jedinstvena među neobrisanim, Trim + case-insensitive, u handleru | samo BE | 409 |
+
+Nema frontend endpointa za uniqueness. Nema unique indeksa u bazi.
+
+### Lista
+
+Kolone: oznaka, naziv, datum `dd.MM.yyyy`, broj stavki, ukupno bez popusta, popust kao `25 %`, cijena paketa. Iznosi na dvije decimale. Sve to već dolazi iz GET-a. Frontend ih ne računa ponovo.
+
+Prazna lista nije greška. Sort: `CreatedAtUtc` opadajuće, pa `Id` opadajuće. Stranica 5, opcije 5 i 10.
+
+### Forma
+
+Početno **dvije prazne stavke**. Svaka: proizvod (lookup), jedinična cijena samo za prikaz, količina, iznos stavke samo za prikaz.
+
+- Prvi izbor proizvoda u praznom redu **ne** briše količinu.
+- Ponovni izbor istog Id-a **ne** briše količinu.
+- Promjena na **drugi** proizvod briše količinu **samo tog** reda.
+- Nepotpun red prikazuje `-`. Nema pretpostavljene količine 1.
+- Ukupno i cijena paketa se prikazuju tek kad su **svi** redovi kompletni (proizvod + cijeli broj 1–100).
+- Sačuvaj je disabled dok forma nije ispravna, i dok traje slanje.
+- Uspjeh: toast + povratak na listu. Greška: toast sa backend porukom, ostaješ na formi, unosi ostaju, dugme se opet uključi.
 
 ---
 
-## 2. Šta ovaj vodič NIJE
+## 2. Šta ne raditi
 
-### Ovo NIJE Modul 1
-
-Modul 1 su **Nabavke proizvoda** (`RS1_Modul1_Vodic.md`). Ne dodaješ edit/delete kolone na pakete „jer su bile u Modulu 1“.
-
-### Šta NE smiješ izmišljati
-
-- Update/Delete paketa
-- GetById paketa (nije u PDF-u)
-- filter na listi paketa
-- unique indeks u bazi
-- frontend uniqueness endpoint
-- spajanje duplih proizvoda u jednu stavku
-- slanje cijene s frontenda kao autoritativne
-- cache kataloga
-- vlastiti transakcijski framework — dovoljan je jedan `SaveChangesAsync`
-- izmjena postojećeg list handlera (već radi)
+- Ne pravi `GetById`, `PUT` ni `DELETE`.
+- Ne dodaj filter na listu paketa.
+- Ne dodaj kolone Uredi / Obriši.
+- Ne pravi modal.
+- Ne šalji `unitPrice`, `lineAmount`, `totalAmount`, `bundlePrice`, `itemsCount`.
+- Ne sabiri dupli proizvod u jednu stavku.
+- Ne diraj `ListProductBundlesQuery`, DTO ni handler. Oni već rade.
+- Ne diraj `Product.Price` ni zalihu.
+- Ne pravi drugu migraciju ako `ProductBundleItems` već postoji.
+- Ne preimenuj namespace `Catelog` u postojećem `ProductBundleConfiguration.cs`. To je tipfeler u starteru. Novi fajl može imati ispravan namespace `Catalog`.
 
 ---
 
-## 3. Razlika između Modula 1 i Modula 2
+## 3. Bodovi
 
-| | Modul 1 (Nabavke) | Modul 2 (Paketi) |
-|---|-------------------|------------------|
-| Operacije | Create, Read, Update, Delete | **Samo lista + Create** |
-| Forma | Jedan `FormGroup` | `FormGroup` + **`FormArray`** |
-| Novi entitet | Ne | **Da** — `ProductBundleItemEntity` + migracija |
-| Veza | FK na Product | 1:N stavke + FK na Product |
-| Paginacija | Ti pišeš i BE i FE | BE lista **već radi**; FE paginator spojiš |
-| Modal | Da | **Ne** |
-| Zaliha | Ne dira je | **Ne dira je** |
-| Posebno pravilo | Najviše 3 otvorene nabavke; cijena < prodajna | Popust > 20 % traži najmanje 3 stavke; jedan proizvod jednom |
-| Trajanje | 100+20 min | 90+10 min |
+| Br. | Šta | BE | FE | Ukupno |
+|-----|-----|----|----|--------|
+| 1 | Child model, FK, config, DbSet, migracija | 10 | — | 10 |
+| 2 | Lista iz API-ja, kolone, format, prazno stanje | — | 6 | 6 |
+| 3 | Paginator 5/10 i total | — | 4 | 4 |
+| 4 | Reactive forma, add/remove | — | 6 | 6 |
+| 5 | Lookup, readonly cijena, reset količine | — | 5 | 5 |
+| 6 | Zaglavlje + unique oznaka | 4 | 2 | 6 |
+| 7 | Min 2 stavke, proizvod, količina 1–100 | 5 | 2 | 7 |
+| 8 | Duplikat proizvoda, bez spajanja | 6 | 2 | 8 |
+| 9 | Popust > 20 % traži 3 stavke | 6 | 2 | 8 |
+| 10 | Snimak cijene i iznos stavke | 7 | 3 | 10 |
+| 11 | ItemsCount, TotalAmount, BundlePrice, CreatedAtUtc | 7 | — | 7 |
+| 12 | Roditelj i stavke zajedno, zaliha netaknuta | 13 | — | 13 |
+| 13 | Redirect, čuvanje unosa, isSaving | — | 5 | 5 |
+| 14 | Toast uspjeha i backend greške | — | 5 | 5 |
+| | **Ukupno** | **58** | **42** | **100** |
 
-Ako znaš CQRS iz Modula 1, ovdje je novi dio: **child entitet, migracija, FormArray, snimak cijene, popust**.
-
-Ako radiš samo Modul 2: lista GET već postoji. Ti praviš child model + POST + FE.
+Stavke 2–5 nemaju backend bodove jer su list, paging, lookup i kostur forme već u starteru.
 
 ---
 
-## 4. Priprema okruženja na ispitu
-
-Isto okruženje kao i za cijeli ispit. Ako si već pokrenula projekat za Modul 1, **ne radi ovo ispočetka**.
-
-### 4.1. Alati
+## 4. Priprema
 
 | Alat | Za šta |
 |------|--------|
-| Visual Studio 2026 | Backend, migracija |
+| Visual Studio 2026 | Backend i migracija |
 | VS Code | Frontend |
-| SSMS | Provjera nove tabele stavki |
-| Browser | UI + Swagger |
+| SSMS | Tabela `ProductBundleItems` |
+| Browser | `http://localhost:4200` i Swagger `http://localhost:7001/swagger` |
 
-### 4.2. Baza
+Baza: server `10.10.10.18`, user `sa`, password `test`, ime baze = broj indeksa.
 
-- Server: `10.10.10.18`
-- User: `sa` / Password: `test`
-- Baza: **broj indeksa**
+U `rs1_backend-2025-26/Market.API/appsettings.json` zamijeni `Database=_broj_indeksa2026-10-19` svojim indeksom.
 
-### 4.3. Connection string
+NPM u učionici: u terminalu prvo `cmd`, pa `npm install` i `npm start`. Nove komponente **ne** generišeš.
 
-`rs1_backend-2025-26/Market.API/appsettings.json` → `ConnectionStrings:Main` → `Database=TVOJ_INDEKS`.
+Pokretanje: prvo backend (F5), zatim frontend. Login: `admin@market.local` / `Admin123!`.
 
-Placeholder u starteru je `_broj_indeksa2026-10-19`.
+Trajanje ovog modula: **90 min + 10 min**. Predaja: jedan ZIP backend + frontend, bez `node_modules`.
 
-### 4.4. FTP (na pravom ispitu)
-
-- `ftp.fit.ba` / `student_aj` / `student_aj`
-- `RS1-ispit-2026-10-19-starter-projekat.zip`
-
-### 4.5. NPM
-
-U terminalu prvo `cmd`, zatim `npm install` i `npm start`.
-Nove komponente **ne trebaš** generisati — list i add već postoje.
-
-### 4.6. Pokretanje
-
-1. Backend F5 → `http://localhost:7001/swagger`
-2. Frontend → `http://localhost:4200`
-3. Login: `admin@market.local` / `Admin123!`
-
-Pri startu ide `MigrateAsync` + seed proizvoda. **Paketa u seedu nema.**
-
-### 4.7. Trajanje i predaja
-
-- Trajanje ovog modula: **90 min + 10 min dodatno**
-- Upload: jedan ZIP backend+frontend, **bez `node_modules`**
+U Swaggeru, prije POST-a: `POST /api/auth/login` sa `{ "email": "admin@market.local", "password": "Admin123!" }`, kopiraj `accessToken`, klikni Authorize i zalijepi token.
 
 ---
 
-## 5. Šta starter već ima, a šta ti moraš napraviti
+## 5. Šta starter već ima
 
-### Već postoji
+**Ne pišeš iznova:**
 
-| Šta | Gdje |
-|-----|------|
-| `ProductBundleEntity` **bez kolekcije stavki** | `Market.Domain/Entities/Catalog/ProductBundleEntity.cs` |
-| Constraints (Code 20, Name 200, popust 0–50, količina 1–100, `ItemsMin = 2`) | ista klasa |
-| EF config roditelja | `ProductBundleConfiguration.cs` |
-| `DbSet ProductBundles` | Context + `IAppDbContext` |
-| List query/DTO/handler | `Modules/Catalog/ProductBundles/Queries/List/` |
-| `GET /ProductBundles` | `ProductBundlesController` — **nema POST** (ima TODO) |
-| FE list API `list()` + DTO | `product-bundles-api.service.ts` / `product-bundles-api.models.ts` |
-| Create modeli na FE već skicirani | `CreateProductBundleRequest` + `CreateProductBundleItemRequest` |
-| TODO za `create()` | u servisu |
-| Kostur liste s DEMO redovima | `product-bundles.component.ts/html` |
-| Kostur add + `FormArray` add/remove, **dvije** početne stavke | `product-bundle-add` |
-| Lookup proizvoda | `GET /ExamProducts/lookup` |
+- `ProductBundleEntity` osim kolekcije `Items`
+- `ProductBundleConfiguration`
+- `GET /ProductBundles` (query, DTO, handler, kontroler)
+- FE modele `CreateProductBundleRequest` i `ListProductBundlesRequest`
+- FE metodu `list()`
+- HTML raspored liste i forme
+- `GET /ExamProducts/lookup`
 
-### Ti moraš napraviti
+**Ti praviš:**
 
-**Backend**
+1. `ProductBundleItemEntity`
+2. `Items` na roditelju
+3. EF config stavke
+4. `DbSet` u `DatabaseContext` i `IAppDbContext`
+5. migraciju `ProductBundleItems`
+6. `CreateProductBundleCommand`, validator, handler
+7. `POST` u kontroleru
+8. FE `create()`, listu bez DEMO redova, paginator, validatore, lookup, iznose, reset količine, toast i redirect
 
-- `ProductBundleItemEntity`
-- kolekcija `Items` na `ProductBundleEntity`
-- EF konfiguracija stavke
-- `DbSet` u `DatabaseContext` i `IAppDbContext`
-- **nova migracija**
-- `CreateProductBundleCommand` + Handler + Validator
-- `POST` u `ProductBundlesController`
-
-**Frontend**
-
-- `create()` u API servisu (modeli za create već postoje)
-- lista: zamijeni DEMO, spoji paginator
-- add: lookup, validatori, iznosi, reset količine, submit, toast, redirect
-
-### Šta je namjerno pokvareno
-
-1. `ProductBundleEntity` nema kolekciju stavki.
-2. Nema tabele stavki.
-3. Lista zove prazan `load()`, prikazuje DEMO-0001.
-4. Paginator nije povezan.
-5. `products = []`, lookup se ne zove.
-6. Nema validatora; `save()` je prazan.
-7. `productFor`, `lineAmountFor`, `totalAmount`, `bundlePrice` vraćaju `undefined`/`null`.
-8. Nema POST metode u servisu (samo TODO).
-
-List handler **ne diraj**. On već sortira `CreatedAtUtc` desc, pa `Id` desc, i vraća `itemsCount`, `totalAmount`, `bundlePrice`, `discountPercent`.
+Ako si child model i migraciju već uradila, ne briši ih. Provjeri da fajlovi iz koraka B1–B6 izgledaju kao ovdje, pa nastavi od **B7**.
 
 ---
 
-## 6. Pregled arhitekture
+## 6. Backend — kompletni fajlovi
 
-```
-rs1_backend-2025-26/     ← VS
-rs1-frontend-2025-26/    ← VS Code
-```
-
-| Projekt | Šta diraš u Modulu 2 |
-|---------|----------------------|
-| Market.Domain | Novi `ProductBundleItemEntity` + kolekcija na `ProductBundleEntity` |
-| Market.Application | Create CQRS; List **ne diraš** (već radi) |
-| Market.Infrastructure | Config stavke, DbSet, migracija |
-| Market.API | POST u postojeći `ProductBundlesController` |
-
-MediatR/FluentValidation se registruju sami. Handler ne moraš javljati u `Program.cs`.
-
-Konfiguracije se pokupe same: `ApplyConfigurationsFromAssembly` u `OnModelCreating`.
+Radi redom. Poslije B10 zaustavi se i testiraj POST u Swaggeru. Frontend nemoj otvarati prije toga.
 
 ---
 
-## 7. Mapa pojmova
+### B1 — Cijeli entitet stavke (novi fajl)
 
-| Pojam | Gdje je ovdje |
-|-------|----------------|
-| Master | `ProductBundleEntity` |
-| Detail | `ProductBundleItemEntity` koji ti praviš |
-| 1:N | `Items` na roditelju, `ProductBundleId` na stavci |
-| Snimak cijene | `UnitPrice = Product.Price` u trenutku snimanja |
-| Iznos stavke | `Round(Quantity * UnitPrice, 2, AwayFromZero)` |
-| Ukupno bez popusta | suma `LineAmount` → `TotalAmount` |
-| Cijena paketa | `Round(TotalAmount * (100 - DiscountPercent) / 100, 2, AwayFromZero)` |
-| Forma | `FormGroup` + `FormArray` |
-| Pregled na FE | lookup cijena × količina; nije autoritativno |
-| 400 | format, raspon, manje od 2 stavke, proizvod ne postoji |
-| 409 | dupla oznaka, dupli proizvod, popust > 20 % uz manje od 3 stavke |
+**Fajl:** `rs1_backend-2025-26/Market.Domain/Entities/Catalog/ProductBundleItemEntity.cs`
 
----
-
-## 8. Kako čitati ovaj zadatak
-
-### Tri pitanja
-
-1. **Šta već postoji?** → roditelj, GET lista, FE kostur sa dvije prazne stavke
-2. **Šta nedostaje u bazi?** → tabela stavki + migracija
-3. **Šta se računa samo na serveru?** → `UnitPrice`, `LineAmount`, `ItemsCount`, `TotalAmount`, `BundlePrice`, `CreatedAtUtc`
-
-### Ključne riječi iz PDF-a
-
-| Fraza | Šta znači za tebe |
-|-------|-------------------|
-| „stavka ne može bez roditelja“ | Cascade sa stavke na `ProductBundle` |
-| „FK prema proizvodu je Restrict“ | `OnDelete(DeleteBehavior.Restrict)` + `WithMany()` |
-| „nije obavezna kolekcija na ProductEntity“ | ne dodaješ `Bundles` na proizvod |
-| „najmanje dvije stavke“ | FE i BE; ovo je 400, ne 409 |
-| „jedan proizvod najviše jednom“ | 409, bez spajanja količina, ništa se ne snima |
-| „popust veći od 20 % traži tri stavke“ | 20 % sa dvije stavke **prolazi**; 21 % sa dvije **ne** |
-| „Trim i case-insensitive“ unique | `ToLower` poslije `Trim` u handleru → 409 |
-| „počinje sa PAK- (case-sensitive)“ | `pak-0001` je 400 |
-| „cijena koju klijent prikazuje nije autoritativna“ | command nema `unitPrice` |
-| „historijske stavke ostaju snimci“ | ne preračunavaš ih ako se cijena proizvoda kasnije promijeni |
-| „jedan SaveChangesAsync“ | sve provjere prije `Add` |
-| „prazna lista nije greška“ | nema toast kad `items` bude `[]` |
-| „prvi izbor proizvoda ne resetuje količinu“ | brišeš količinu samo kad se Id **promijeni** sa već odabranog |
-| „nepotpun red prikazuje -“ | `lineAmountFor` vraća `null` |
-| „ukupno kad su svi redovi kompletni“ | jedan nepotpun red → ukupno i cijena paketa su `-` |
-
-### Formule
-
-Za svaku stavku:
-
-```text
-UnitPrice  = Product.Price
-LineAmount = Round(Quantity * UnitPrice, 2, AwayFromZero)
-```
-
-Za roditelja:
-
-```text
-ItemsCount   = broj stavki
-TotalAmount  = suma LineAmount
-BundlePrice  = Round(TotalAmount * (100 - DiscountPercent) / 100, 2, AwayFromZero)
-CreatedAtUtc = serversko UTC sada
-```
-
-Primjer iz PDF-a: Tastatura 20,00 × 3 = 60,00, Monitor 150,00 × 2 = 300,00, Mis 10,00 × 4 = 40,00. `TotalAmount` 400,00, `ItemsCount` 3. Popust 25 % → `BundlePrice` 300,00.
-
----
-
-## 9. Bodovna tabela
-
-| Br. | Funkcionalnost | BE | FE | Ukupno |
-|-----|----------------|----|----|--------|
-| 1 | Child model | 10 | — | 10 |
-| 2 | Lista iz API-ja | — | 6 | 6 |
-| 3 | Paginacija | — | 4 | 4 |
-| 4 | Reactive forma | — | 6 | 6 |
-| 5 | Lookup i promjena proizvoda | — | 5 | 5 |
-| 6 | Zaglavlje | 4 | 2 | 6 |
-| 7 | Validacija stavki | 5 | 2 | 7 |
-| 8 | Duplikat proizvoda | 6 | 2 | 8 |
-| 9 | Popust i broj stavki | 6 | 2 | 8 |
-| 10 | Snimak i račun stavke | 7 | 3 | 10 |
-| 11 | Zbir, cijena paketa i audit | 7 | — | 7 |
-| 12 | Snimanje | 13 | — | 13 |
-| 13 | Tok i stanje forme | — | 5 | 5 |
-| 14 | Toast | — | 5 | 5 |
-| | **Ukupno** | **58** | **42** | **100** |
-
-Stavke 2, 3, 4 i 5 nemaju backend bodove: listanje, paging, lookup i kostur forme su dati. Za njih se BE bodovi ne dodjeljuju — ali FE ih mora spojiti.
-
----
-
-## 10. Backend — korak po korak
-
----
-
-### Korak 1 — Pročitaj dato
-
-Otvori redom:
-
-1. `ProductBundleEntity.cs` — polja i `Constraints` (`ItemsMin = 2`, količina 1–100, popust 0–50)
-2. `ProductBundleConfiguration.cs` — roditelj je već mapiran, **nema** stavki
-3. `ListProductBundlesQueryHandler.cs` — već vraća sve kolone liste. **Ne mijenjaj ga**
-4. `ProductBundlesController.cs` — GET radi, POST je TODO
-5. `OrderItemEntity.cs` + `OrderItemConfiguration.cs` — obrazac 1:N
-6. FE `product-bundles-api.models.ts` — `CreateProductBundleRequest` već ima `code`, `name`, `discountPercent`, `items`
-
-### Provjera
-
-GET `/ProductBundles` u Swaggeru vraća prazan `items` i `totalItems: 0`. To je ispravno.
-
----
-
-### Korak 2 — Entitet stavke
-
-**Gdje:** `Market.Domain/Entities/Catalog/`
-
-**Fajl:** `ProductBundleItemEntity.cs`
-
-Nasljeđuje `BaseEntity` (`Id`, `IsDeleted`, `CreatedAtUtc`, `ModifiedAtUtc` — ne piši ih ponovo).
-
-| Polje | Tip |
-|-------|-----|
-| `ProductBundleId` | FK na roditelja |
-| `ProductId` | FK na proizvod |
-| `Quantity` | `int` |
-| `UnitPrice` | `decimal` — cijena **pročitana na backendu** |
-| `LineAmount` | `decimal` — iznos stavke |
-| navigacije | `ProductBundle`, `Product` |
+Nasljeđuje `BaseEntity`, pa dobija `Id`, `IsDeleted`, `CreatedAtUtc`, `ModifiedAtUtc`. Ta polja ne pišeš ponovo.
 
 ```csharp
 using Market.Domain.Common;
@@ -388,9 +204,11 @@ namespace Market.Domain.Entities.Catalog;
 public class ProductBundleItemEntity : BaseEntity
 {
     public int ProductBundleId { get; set; }
+
     public ProductBundleEntity? ProductBundle { get; set; }
 
     public int ProductId { get; set; }
+
     public ProductEntity? Product { get; set; }
 
     public int Quantity { get; set; }
@@ -401,48 +219,66 @@ public class ProductBundleItemEntity : BaseEntity
 }
 ```
 
-**Zašto nisu u commandu `UnitPrice`/`LineAmount`:** klijent ih ne smije slati. Handler ih puni.
-
-### Provjera
-
-Build. Još nema tabele.
+`UnitPrice` i `LineAmount` nisu u JSON-u koji klijent šalje. Handler ih puni iz baze.
 
 ---
 
-### Korak 3 — Kolekcija na roditelju
+### B2 — Cijeli roditelj (zamijeni fajl)
 
-**Fajl:** `ProductBundleEntity.cs`
+**Fajl:** `Market.Domain/Entities/Catalog/ProductBundleEntity.cs`
 
-Dodaj, ostala polja ne diraj:
+Jedina izmjena u odnosu na starter je kolekcija `Items` na dnu. Constraints ostaju.
 
 ```csharp
-public ICollection<ProductBundleItemEntity> Items { get; set; } = new List<ProductBundleItemEntity>();
+using Market.Domain.Common;
+
+namespace Market.Domain.Entities.Catalog;
+
+public class ProductBundleEntity : BaseEntity
+{
+    public required string Code { get; set; }
+
+    public required string Name { get; set; }
+
+    public int DiscountPercent { get; set; }
+
+    public int ItemsCount { get; set; }
+
+    public decimal TotalAmount { get; set; }
+
+    public decimal BundlePrice { get; set; }
+
+    public static class Constraints
+    {
+        public const int CodeMaxLength = 20;
+        public const int NameMaxLength = 200;
+        public const int DiscountPercentMin = 0;
+        public const int DiscountPercentMax = 50;
+        public const int QuantityMin = 1;
+        public const int QuantityMax = 100;
+        public const int ItemsMin = 2;
+    }
+
+    public ICollection<ProductBundleItemEntity> Items { get; set; } = new List<ProductBundleItemEntity>();
+}
 ```
 
-`ItemsCount`, `TotalAmount` i `BundlePrice` ostaju na roditelju — handler ih postavlja pri create. List handler već čita ta polja, zato lista prikazuje zbir **bez Include stavki**.
+`ItemsCount`, `TotalAmount` i `BundlePrice` ostaju kolone roditelja. List handler ih već čita, zato lista ne mora raditi `Include` stavki.
 
 ---
 
-### Korak 4 — EF konfiguracija stavke
+### B3 — Cijela EF konfiguracija stavke (novi fajl)
 
-**Gdje:** `Market.Infrastructure/Database/Configurations/Catalog/`
+**Fajl:** `Market.Infrastructure/Database/Configurations/Catalog/ProductBundleItemConfiguration.cs`
 
-**Fajl:** `ProductBundleItemConfiguration.cs`
+PDF: proizvod je `Restrict` i `WithMany()` bez kolekcije na `ProductEntity`. Stavka ne može bez roditelja, zato je prema paketu `Cascade`.
 
-**Uzorak:** `OrderItemConfiguration.cs`
+Postojeći `ProductBundleConfiguration.cs` ima namespace `...Configurations.Catelog` (slovo e). **Ne preimenuj taj fajl.** Novi config ide u ispravan namespace `Catalog`. `ApplyConfigurationsFromAssembly` pokupi oba.
 
-PDF:
-
-- FK prema **proizvodu = Restrict**
-- stavka ne može bez roditelja → **Cascade** na `ProductBundle`
-- nije obavezna kolekcija na `ProductEntity` → `WithMany()` bez lambde
-
-Postojeće konfiguracije u ovom folderu koriste namespace `Market.Infrastructure.Database.Configurations.Catelog` (tipfeler u starteru). Stavi **isti** namespace da ne lomi projekat. Ne „ispravljaj“ tu riječ u drugim fajlovima.
-
-Precision decimala projekat već postavlja globalno (`HavePrecision(18, 2)` u `ConfigureConventions`). Ipak stavi `HasPrecision(18, 2)` na ova dva polja, kao što roditelj već radi za `TotalAmount` i `BundlePrice`.
+Decimalna preciznost 18,2 već postoji globalno u `ConfigureConventions`. `HasPrecision` ispod je isti ugovor kao na roditelju.
 
 ```csharp
-namespace Market.Infrastructure.Database.Configurations.Catelog;
+namespace Market.Infrastructure.Database.Configurations.Catalog;
 
 public sealed class ProductBundleItemConfiguration : IEntityTypeConfiguration<ProductBundleItemEntity>
 {
@@ -469,76 +305,116 @@ public sealed class ProductBundleItemConfiguration : IEntityTypeConfiguration<Pr
 }
 ```
 
-`EntityTypeBuilder` i `DeleteBehavior` dolaze iz Infrastructure `GlobalUsings`. `ProductBundleItemEntity` je u Catalog, koji je takođe globalni using.
-
-### Provjera
-
-Build. Klasa se pokupi sama iz assembly-ja.
+`EntityTypeBuilder`, `DeleteBehavior` i `IEntityTypeConfiguration` dolaze iz Infrastructure `GlobalUsings`. Entitet je u Catalog namespaceu, koji je takođe globalni using.
 
 ---
 
-### Korak 5 — DbSet na oba mjesta
+### B4 — Cijeli DatabaseContext (zamijeni fajl)
 
-Ako zaboraviš `IAppDbContext`, handler ne vidi `ProductBundleItems`.
+**Fajl:** `Market.Infrastructure/Database/DatabaseContext.cs`
 
-**Fajl 1:** `Market.Infrastructure/Database/DatabaseContext.cs`
-
-Pored postojećeg `ProductBundles`:
+Dodat je samo `ProductBundleItems`. Ostalo je kao u starteru.
 
 ```csharp
-public DbSet<ProductBundleEntity> ProductBundles => Set<ProductBundleEntity>();
-public DbSet<ProductBundleItemEntity> ProductBundleItems => Set<ProductBundleItemEntity>();
+using Market.Application.Abstractions;
+using Market.Domain.Entities.Sales;
+
+namespace Market.Infrastructure.Database;
+
+public partial class DatabaseContext : DbContext, IAppDbContext
+{
+    public DbSet<ProductCategoryEntity> ProductCategories => Set<ProductCategoryEntity>();
+    public DbSet<ProductEntity> Products => Set<ProductEntity>();
+    public DbSet<PromotionEntity> Promotions => Set<PromotionEntity>();
+    public DbSet<ProductSupplyEntity> ProductSupplies => Set<ProductSupplyEntity>();
+    public DbSet<ProductBundleEntity> ProductBundles => Set<ProductBundleEntity>();
+    public DbSet<ProductBundleItemEntity> ProductBundleItems => Set<ProductBundleItemEntity>();
+    public DbSet<MarketUserEntity> Users => Set<MarketUserEntity>();
+    public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
+
+    public DbSet<OrderEntity> Orders => Set<OrderEntity>();
+    public DbSet<OrderItemEntity> OrderItems => Set<OrderItemEntity>();
+
+    private readonly TimeProvider _clock;
+    public DatabaseContext(DbContextOptions<DatabaseContext> options, TimeProvider clock) : base(options)
+    {
+        _clock = clock;
+    }
+}
 ```
-
-**Fajl 2:** `Market.Application/Abstractions/IAppDbContext.cs`
-
-```csharp
-DbSet<ProductBundleEntity> ProductBundles { get; }
-DbSet<ProductBundleItemEntity> ProductBundleItems { get; }
-```
-
-`ProductBundleItemEntity` je u `Market.Domain.Entities.Catalog`, a taj namespace je u Application `GlobalUsings`.
-
-### Provjera
-
-Build. Još nema tabele u SQL-u — treba migracija.
 
 ---
 
-### Korak 6 — Migracija
+### B5 — Cijeli IAppDbContext (zamijeni fajl)
 
-Bez ovoga child model **ne nosi 10 bodova**.
+**Fajl:** `Market.Application/Abstractions/IAppDbContext.cs`
 
-U **Package Manager Console** (Default project = `Market.Infrastructure`):
+Bez ovog reda handler ne vidi `ctx.ProductBundleItems`. `ProductBundleItemEntity` je u Catalog namespaceu, a on je u Application `GlobalUsings`.
+
+```csharp
+using Market.Domain.Entities.Sales;
+
+namespace Market.Application.Abstractions;
+
+// Application layer
+public interface IAppDbContext
+{
+    DbSet<ProductEntity> Products { get; }
+    DbSet<ProductCategoryEntity> ProductCategories { get; }
+    DbSet<PromotionEntity> Promotions { get; }
+    DbSet<ProductSupplyEntity> ProductSupplies { get; }
+    DbSet<ProductBundleEntity> ProductBundles { get; }
+    DbSet<ProductBundleItemEntity> ProductBundleItems { get; }
+    DbSet<MarketUserEntity> Users { get; }
+    DbSet<RefreshTokenEntity> RefreshTokens { get; }
+
+    DbSet<OrderEntity> Orders{ get; }
+    DbSet<OrderItemEntity> OrderItems { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken ct);
+}
+```
+
+Build mora proći prije migracije.
+
+---
+
+### B6 — Migracija
+
+Package Manager Console u Visual Studiju:
+
+- Default project: **Market.Infrastructure**
+- Startup project: **Market.API**
 
 ```
 Add-Migration ProductBundleItems
+Update-Database
 ```
 
-Ili u CMD iz foldera `rs1_backend-2025-26`:
+Ili iz foldera `rs1_backend-2025-26`:
 
 ```
 dotnet ef migrations add ProductBundleItems --project Market.Infrastructure --startup-project Market.API
+dotnet ef database update --project Market.Infrastructure --startup-project Market.API
 ```
 
-Zatim ili `Update-Database`, ili samo pokreni API — `DatabaseInitializer` zove `MigrateAsync()`.
+Ako ne uradiš `Update-Database`, pokretanje API-ja samo primijeni migraciju (`MigrateAsync`). Novu migraciju aplikacija **ne pravi**.
 
-Očekuj novu tabelu `ProductBundleItems` s kolonama `ProductBundleId`, `ProductId`, `Quantity`, `UnitPrice`, `LineAmount` + audit iz `BaseEntity`.
+Očekuj tabelu `ProductBundleItems` sa kolonama `ProductBundleId`, `ProductId`, `Quantity`, `UnitPrice`, `LineAmount`, plus `Id`, `IsDeleted`, `CreatedAtUtc`, `ModifiedAtUtc`.
 
-**Ne radi unique indeks** na `ProductBundles.Code`. PDF: unique se provjerava u handleru.
+FK na `ProductBundles` je Cascade. FK na `Products` je Restrict. **Nema** unique indeksa na `Code`.
 
-### Provjera
+Ako migracija `ProductBundleItems` već postoji i tabela je u bazi, ne pravi drugu.
 
-SSMS → tvoja baza → Tables → `ProductBundleItems`.
-Pokretanje API-ja bez greške. GET `/ProductBundles` i dalje radi.
+Provjera: pokreni API. `GET /ProductBundles?paging.page=1&paging.pageSize=5` vraća prazan `items` i `totalItems: 0`. To je ispravno. U seedu nema paketa.
 
 ---
 
-### Korak 7 — Create command
+### B7 — Cijeli create command (novi fajl)
 
-**Folder:** `Market.Application/Modules/Catalog/ProductBundles/Commands/Create/`
+**Fajl:** `Market.Application/Modules/Catalog/ProductBundles/Commands/Create/CreateProductBundleCommand.cs`
 
-Imena polja **propisana**: `code`, `name`, `discountPercent`, `items[].productId`, `items[].quantity`.
+Imena polja moraju ostati `code`, `name`, `discountPercent`, `items`, `productId`, `quantity`. ASP.NET ih pravi camelCase sam. Na command **ne** stavljaj cijene ni iznose.
 
 ```csharp
 namespace Market.Application.Modules.Catalog.ProductBundles.Commands.Create;
@@ -546,33 +422,31 @@ namespace Market.Application.Modules.Catalog.ProductBundles.Commands.Create;
 public sealed class CreateProductBundleCommand : IRequest<int>
 {
     public required string Code { get; set; }
+
     public required string Name { get; set; }
+
     public int DiscountPercent { get; set; }
+
     public List<CreateProductBundleItemDto> Items { get; set; } = [];
 }
 
 public sealed class CreateProductBundleItemDto
 {
     public int ProductId { get; set; }
+
     public int Quantity { get; set; }
 }
 ```
 
-**Nemoj** staviti `UnitPrice`, `LineAmount`, `TotalAmount`, `BundlePrice` ni `ItemsCount` na command.
-
 ---
 
-### Korak 8 — Create validator (400)
+### B8 — Cijeli validator, HTTP 400 (novi fajl)
 
-U validator ide:
+**Fajl:** `CreateProductBundleCommandValidator.cs` u istom folderu.
 
-- oznaka: Trim, 5–20, počinje sa `PAK-` **case-sensitive**
-- naziv: obavezan, Trim, max 200
-- popust: cijeli broj 0–50
-- najmanje dvije stavke
-- svaka stavka: `ProductId > 0`, količina 1–100
+Ovdje idu format i rasponi. Dupla oznaka, dupli proizvod i pravilo popusta **ne idu ovdje**, jer moraju biti 409.
 
-Dupli proizvod, unique oznaka i pravilo „popust > 20 % traži 3 stavke“ **nisu** ovdje. To su **409** u handleru.
+`pak-0001` pada (prefix je case-sensitive). `PAK-0001` prolazi ovaj validator.
 
 ```csharp
 namespace Market.Application.Modules.Catalog.ProductBundles.Commands.Create;
@@ -584,16 +458,19 @@ public sealed class CreateProductBundleCommandValidator : AbstractValidator<Crea
         RuleFor(x => x.Code)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Oznaka je obavezna.")
-            .Must(code => code.Trim().Length is >= 5 and <= ProductBundleEntity.Constraints.CodeMaxLength)
-                .WithMessage("Oznaka mora imati 5 do 20 znakova.")
-            .Must(code => code.Trim().StartsWith("PAK-", StringComparison.Ordinal))
-                .WithMessage("Oznaka mora počinjati sa PAK-.");
+            .Must(code =>
+            {
+                var value = code.Trim();
+                return value.Length is >= 5 and <= ProductBundleEntity.Constraints.CodeMaxLength
+                    && value.StartsWith("PAK-", StringComparison.Ordinal);
+            })
+            .WithMessage("Oznaka mora imati 5 do 20 znakova i počinjati sa PAK-.");
 
         RuleFor(x => x.Name)
             .Cascade(CascadeMode.Stop)
-            .Must(v => !string.IsNullOrWhiteSpace(v))
+            .Must(name => !string.IsNullOrWhiteSpace(name))
                 .WithMessage("Naziv je obavezan.")
-            .Must(v => v!.Trim().Length <= ProductBundleEntity.Constraints.NameMaxLength)
+            .Must(name => name!.Trim().Length <= ProductBundleEntity.Constraints.NameMaxLength)
                 .WithMessage("Naziv smije imati najviše 200 znakova.");
 
         RuleFor(x => x.DiscountPercent)
@@ -603,47 +480,42 @@ public sealed class CreateProductBundleCommandValidator : AbstractValidator<Crea
             .WithMessage("Popust mora biti cijeli broj od 0 do 50.");
 
         RuleFor(x => x.Items)
-            .Must(items => items.Count >= ProductBundleEntity.Constraints.ItemsMin)
+            .NotNull()
+            .Must(items => items != null && items.Count >= ProductBundleEntity.Constraints.ItemsMin)
             .WithMessage("Paket mora imati najmanje dvije stavke.");
 
-        RuleForEach(x => x.Items).ChildRules(item =>
+        When(x => x.Items != null, () =>
         {
-            item.RuleFor(i => i.ProductId)
-                .GreaterThan(0)
-                .WithMessage("Proizvod je obavezan.");
+            RuleForEach(x => x.Items).ChildRules(item =>
+            {
+                item.RuleFor(i => i.ProductId)
+                    .GreaterThan(0)
+                    .WithMessage("Proizvod je obavezan.");
 
-            item.RuleFor(i => i.Quantity)
-                .InclusiveBetween(
-                    ProductBundleEntity.Constraints.QuantityMin,
-                    ProductBundleEntity.Constraints.QuantityMax)
-                .WithMessage("Količina mora biti cijeli broj od 1 do 100.");
+                item.RuleFor(i => i.Quantity)
+                    .InclusiveBetween(
+                        ProductBundleEntity.Constraints.QuantityMin,
+                        ProductBundleEntity.Constraints.QuantityMax)
+                    .WithMessage("Količina mora biti cijeli broj od 1 do 100.");
+            });
         });
     }
 }
 ```
 
-### Provjera
-
-`pak-0001` → 400. Jedna stavka → 400. `quantity: 0` ili `101` → 400. Popust 51 → 400. Dupli proizvod ovdje još **ne** puca — to je sljedeći korak.
+`AbstractValidator`, `RuleFor` i `ProductBundleEntity` su vidljivi preko `GlobalUsings`. Validator se registruje sam. Ne diraš `Program.cs`.
 
 ---
 
-### Korak 9 — Create handler (izračun + 409 + atomičnost)
+### B9 — Cijeli handler (novi fajl)
 
-Ovo nosi najviše BE bodova (snimak cijene, zbir, cijena paketa, audit, atomičnost).
+**Fajl:** `CreateProductBundleCommandHandler.cs` u istom folderu.
 
-Redoslijed **svih provjera prije bilo kojeg `Add`**:
+Redoslijed je bitan. Sve provjere su **prije** `Add`. Jedan `SaveChangesAsync` na kraju. Ako bilo šta padne, u bazi nema ni roditelja ni stavki.
 
-1. Trim polja
-2. Unique `Code` među neobrisanim → 409
-3. Dupli `ProductId` u zahtjevu → 409 (nema spajanja)
-4. Ako je popust **veći od 20** i stavki je manje od 3 → 409. Tačno 20 sa dvije stavke prolazi
-5. Učitaj sve proizvode iz baze; ako neki Id nedostaje → **400** (ne 500/FK)
-6. Računaj `UnitPrice` / `LineAmount` iz `Product.Price`
-7. `ItemsCount`, `TotalAmount`, `BundlePrice`
-8. **Jedan** `SaveChangesAsync`
+`CreatedAtUtc` ne postavljaš ručno. `SaveChangesAsync` zove `ApplyAuditAndSoftDelete`, a za `EntityState.Added` upisuje serversko `UtcNow`. To je „serversko UTC sada“ iz PDF-a.
 
-`CreatedAtUtc` postavlja `ApplyAuditAndSoftDelete` na `Added` (`UtcNow`). PDF kaže „serversko UTC sada“ — to interceptor i radi. Ne čitaj ga iz klijenta i ne šalji ga u commandu.
+`/ 100m` mora imati sufiks `m`. Bez njega je cjelobrojno dijeljenje i cijena paketa ispadne pogrešna.
 
 ```csharp
 using FluentValidation.Results;
@@ -658,8 +530,9 @@ public sealed class CreateProductBundleCommandHandler(IAppDbContext ctx)
         var code = request.Code.Trim();
         var name = request.Name.Trim();
 
-        var codeExists = await ctx.ProductBundles
-            .AnyAsync(x => x.Code.ToLower() == code.ToLower(), ct);
+        var codeExists = await ctx.ProductBundles.AnyAsync(
+            x => x.Code.ToLower() == code.ToLower(),
+            ct);
 
         if (codeExists)
             throw new MarketConflictException("Oznaka paketa već postoji.");
@@ -740,31 +613,23 @@ public sealed class CreateProductBundleCommandHandler(IAppDbContext ctx)
 }
 ```
 
-**Zašto `ProductBundle = bundle` umjesto `ProductBundleId`:** roditelj još nema Id. EF popuni FK pri save. Isto radi Order handler.
+Zašto `ProductBundle = bundle`, a ne `ProductBundleId`: roditelj još nema Id. EF upiše FK kad sačuva.
 
-**Zašto `using FluentValidation.Results`:** `ValidationFailure` nije u globalnom `using FluentValidation`. String konstruktor `ValidationException` ostavi `Errors` prazan, pa toast pokaže `Validation failed:`.
+Zašto `ValidationException` sa `ValidationFailure`, a ne `new ValidationException("tekst")`: handler grešaka za 400 čita listu `Errors`. String konstruktor ostavi tu listu praznu i toast pokaže samo `Validation failed:`.
 
-**Zašto ne diraš `product.StockQuantity` ni `product.Price`:** 13 bodova za snimanje uključuje da zaliha ostaje ista. `UnitPrice` je kopija, ne referenca koja se kasnije mijenja.
+Zašto `> 20`, a ne `>= 20`: popust od tačno 20 % sa dvije stavke je dozvoljen.
 
-**Dijeljenje:** piši `/ 100m`, ne `/ 100`. Integer dijeljenje bi pokvarilo cijenu.
+Globalni filter već skida obrisane proizvode i obrisane pakete. Ne zovi `IgnoreQueryFilters`.
 
-### Provjera (kad bude POST)
-
-- POST iz primjera (20×3 + 150×2 + 10×4, popust 25) → `totalAmount` 400,00, `bundlePrice` 300,00, `itemsCount` 3
-- isti `code` ponovo (`pak-0001` poslije uspješnog `PAK-0001`) → 409, **nema** drugog reda
-- dva puta isti `productId` → 409, ništa u bazi
-- popust 25 i dvije stavke → 409
-- popust 20 i dvije stavke → prolazi
-- `productId: 99999` → 400, ne 500
-- `Products.Price` i `StockQuantity` poslije create **nepromijenjeni**
+Ne diraj `product.StockQuantity` ni `product.Price`. `UnitPrice` je kopija cijene.
 
 ---
 
-### Korak 10 — POST u kontroleru
+### B10 — Cijeli kontroler (zamijeni fajl)
 
 **Fajl:** `Market.API/Controllers/ProductBundlesController.cs`
 
-Zamijeni TODO. GET ostavi.
+GET ostaje. Dodaje se samo POST. Nema GetById, zato `CreatedAtAction` pokazuje na `List`. Body odgovora je novi Id (broj).
 
 ```csharp
 using Market.Application.Modules.Catalog.ProductBundles.Commands.Create;
@@ -793,45 +658,61 @@ public sealed class ProductBundlesController(ISender sender) : ControllerBase
 }
 ```
 
-Nema `GetById`. Bitan je **body = novi Id**. GET list **ne diraj**.
+`[ApiController]`, `[Authorize]`, `ISender` i `PageResult` već dolaze iz `Market.API/GlobalUsings.cs`.
 
-### Provjera — Swagger prije frontenda
+### Provjera backenda u Swaggeru — prije frontenda
 
-Id proizvoda uzmi iz `GET /ExamProducts/lookup` (nisu fiksni 1, 2, 3 — zavise od seeda).
+1. Uloguj se (`POST /api/auth/login`) i Authorize.
+2. `GET /ExamProducts/lookup` i zapiši Id Tastature, Monitora i Miša. Nisu uvijek 1, 2 i 3.
+3. `POST /ProductBundles`:
 
 ```json
-POST /ProductBundles
 {
   "code": "PAK-0001",
   "name": "Paket za kancelariju",
   "discountPercent": 25,
   "items": [
-    { "productId": "<id Tastature>", "quantity": 3 },
-    { "productId": "<id Monitora>", "quantity": 2 },
-    { "productId": "<id Misa>", "quantity": 4 }
+    { "productId": 0, "quantity": 3 },
+    { "productId": 0, "quantity": 2 },
+    { "productId": 0, "quantity": 4 }
   ]
 }
 ```
 
-Zatim GET lista: jedan red, `itemsCount` 3, `totalAmount` 400, `bundlePrice` 300, `discountPercent` 25.
+Stavi prave Id-eve. Odgovor je broj (novi Id), status 201.
 
-U SSMS: 1 red `ProductBundles`, 3 reda `ProductBundleItems`, `UnitPrice` 20 / 150 / 10.
+4. `GET /ProductBundles?paging.page=1&paging.pageSize=5` mora vratiti jedan red: `itemsCount` 3, `totalAmount` 400, `bundlePrice` 300, `discountPercent` 25.
+5. U SSMS: jedan red u `ProductBundles`, tri reda u `ProductBundleItems`, `UnitPrice` 20, 150 i 10. `Products.StockQuantity` i `Price` isti kao prije.
+6. Ponovi isti `code` → 409, i dalje jedan paket.
+7. Dva ista `productId` → 409, broj redova se ne poveća.
+8. `"discountPercent": 25` i tačno dvije stavke → 409.
+9. `"discountPercent": 20` i dvije stavke → prolazi.
+10. `"code": "pak-0099"` → 400.
+11. `"productId": 99999` → 400, ne 500.
 
-**Ne nastavljaj FE dok POST ne upiše stavke.**
+Dok ovo ne radi, ne prelazi na frontend.
+
+### Šta ne diraš na backendu
+
+Ovaj handler već postoji i već sortira i paginira. **Ne mijenjaj ga.**
+
+`Market.Application/Modules/Catalog/ProductBundles/Queries/List/ListProductBundlesQueryHandler.cs`
 
 ---
 
-## 11. Frontend — korak po korak
+## 7. Frontend — kompletni fajlovi
 
-Rute `/admin/product-bundles` i `/admin/product-bundles/add` već postoje. Komponente su u `AdminModule`.
+Rute već postoje: `/admin/product-bundles` i `/admin/product-bundles/add`. Komponente su već u `AdminModule`. Ne generišeš nove i ne diraš routing.
+
+Modeli u `product-bundles-api.models.ts` su već tačni (`code`, `name`, `discountPercent`, `items`). **Taj fajl ne mijenjaj.**
 
 ---
 
-### Korak 11 — API create metoda
+### F1 — Cijeli API servis (zamijeni fajl)
 
-**Fajl:** `src/app/api-services/product-bundles/product-bundles-api.service.ts`
+**Fajl:** `rs1-frontend-2025-26/src/app/api-services/product-bundles/product-bundles-api.service.ts`
 
-Modeli `CreateProductBundleRequest` i `CreateProductBundleItemRequest` **već postoje**. Dodaj import i metodu umjesto TODO.
+`list()` ostaje. Dodata je samo `create`. Toast ne ide u servis.
 
 ```ts
 import { HttpClient } from '@angular/common/http';
@@ -862,37 +743,84 @@ export class ProductBundlesApiService {
 }
 ```
 
-Ako backend vrati `{ id: n }` umjesto sirovog broja, tip može biti `Observable<number | { id: number }>`. Lista ne treba taj Id — poslije uspjeha samo odeš na listu i ponovo zoveš GET.
-
-**Ne šalji** cijene u payloadu.
-
 ---
 
-### Korak 12 — Lista HTML (paginator)
+### F2 — Cijeli HTML liste (zamijeni fajl)
 
-**Fajl:** `product-bundles.component.html`
+**Fajl:** `src/app/modules/admin/catalogs/product-bundles/product-bundles.component.html`
 
-Kolone su već vezane na `code`, `name`, `createdAtUtc`, `itemsCount`, `totalAmount`, `discountPercent`, `bundlePrice`. Pipe za datum i iznose **ne diraj**.
-
-Zamijeni paginator:
+Kolone i pipe-ovi ostaju. Povezan je samo paginator. Nema filtera i nema dugmadi u redu.
 
 ```html
-<mat-paginator
-  [length]="totalItems"
-  [pageIndex]="page - 1"
-  [pageSize]="pageSize"
-  [pageSizeOptions]="[5, 10]"
-  (page)="onPage($event)">
-</mat-paginator>
+<section class="exam-page">
+  <header>
+    <div>
+      <h1>Paketi proizvoda</h1>
+      <p>Kombinacije proizvoda koje se prodaju zajedno uz popust</p>
+    </div>
+    <button mat-flat-button color="primary" (click)="add()"><mat-icon>add</mat-icon>Novi paket</button>
+  </header>
+  <div class="table-wrap">
+    <div class="loading" *ngIf="isLoading">Učitavanje...</div>
+    <table mat-table [dataSource]="rows">
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef>Oznaka</th>
+        <td mat-cell *matCellDef="let row"><strong>{{ row.code }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Naziv paketa</th>
+        <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="createdAtUtc">
+        <th mat-header-cell *matHeaderCellDef>Datum kreiranja</th>
+        <td mat-cell *matCellDef="let row">{{ row.createdAtUtc | date: 'dd.MM.yyyy' : 'UTC' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="itemsCount">
+        <th mat-header-cell *matHeaderCellDef>Broj stavki</th>
+        <td mat-cell *matCellDef="let row">{{ row.itemsCount }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalAmount">
+        <th mat-header-cell *matHeaderCellDef>Ukupno bez popusta</th>
+        <td mat-cell *matCellDef="let row">{{ row.totalAmount | number: '1.2-2' }} KM</td>
+      </ng-container>
+      <ng-container matColumnDef="discountPercent">
+        <th mat-header-cell *matHeaderCellDef>Popust</th>
+        <td mat-cell *matCellDef="let row">{{ row.discountPercent }} %</td>
+      </ng-container>
+      <ng-container matColumnDef="bundlePrice">
+        <th mat-header-cell *matHeaderCellDef>Cijena paketa</th>
+        <td mat-cell *matCellDef="let row">
+          <strong>{{ row.bundlePrice | number: '1.2-2' }} KM</strong>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty" [attr.colspan]="displayedColumns.length">
+          Još nema snimljenih paketa.
+        </td>
+      </tr>
+    </table>
+    <mat-paginator
+      [length]="totalItems"
+      [pageIndex]="page - 1"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[5, 10]"
+      (page)="pageChanged($event)">
+    </mat-paginator>
+  </div>
+</section>
 ```
 
-Nema filtera, nema kolone akcija, nema modala.
+`page` u komponenti je 1, 2, 3… kao backend. Paginator broji od 0, zato je `page - 1`.
 
 ---
 
-### Korak 13 — Lista TypeScript
+### F3 — Cijeli TypeScript liste (zamijeni fajl)
 
 **Fajl:** `product-bundles.component.ts`
+
+DEMO redovi se brišu. Prazan odgovor samo očisti tabelu. Tekst „Još nema snimljenih paketa.“ već je u HTML-u. Na praznu listu **ne** bacaš toast.
 
 ```ts
 import { Component, inject, OnInit } from '@angular/core';
@@ -903,8 +831,8 @@ import {
   ListProductBundlesQueryDto,
   ListProductBundlesRequest,
 } from '../../../../api-services/product-bundles/product-bundles-api.models';
-import { ToasterService } from '../../../../core/services/toaster.service';
 import { getErrorMessage } from '../../../../core/interceptors/error-logging-interceptor.service';
+import { ToasterService } from '../../../../core/services/toaster.service';
 
 @Component({
   selector: 'app-product-bundles',
@@ -913,12 +841,18 @@ import { getErrorMessage } from '../../../../core/interceptors/error-logging-int
   styleUrl: './product-bundles.component.scss',
 })
 export class ProductBundlesComponent implements OnInit {
-  private readonly router = inject(Router);
   private readonly api = inject(ProductBundlesApiService);
+  private readonly router = inject(Router);
   private readonly toaster = inject(ToasterService);
 
   readonly displayedColumns = [
-    'code', 'name', 'createdAtUtc', 'itemsCount', 'totalAmount', 'discountPercent', 'bundlePrice',
+    'code',
+    'name',
+    'createdAtUtc',
+    'itemsCount',
+    'totalAmount',
+    'discountPercent',
+    'bundlePrice',
   ];
 
   rows: ListProductBundlesQueryDto[] = [];
@@ -931,7 +865,7 @@ export class ProductBundlesComponent implements OnInit {
     this.load();
   }
 
-  onPage(event: PageEvent): void {
+  pageChanged(event: PageEvent): void {
     this.page = event.pageIndex + 1;
     this.pageSize = event.pageSize;
     this.load();
@@ -962,179 +896,169 @@ export class ProductBundlesComponent implements OnInit {
 }
 ```
 
-Prazna lista: HTML već ima *„Još nema snimljenih paketa.“* **Nemoj** to tretirati kao grešku (nema toast).
-
-### Provjera
-
-Prije ijednog POST-a: prazna tabela, nije DEMO-0001.
-Nakon 6 paketa u Swaggeru: strana 1 ima 5, strana 2 ima 1. Najnoviji je na vrhu.
+Provjera: poslije Swagger POST-a, lista pokazuje taj paket, ne `DEMO-0001`. Ako imaš 6 paketa, prva strana ima 5, druga 1. Najnoviji je prvi.
 
 ---
 
-### Korak 14 — Validatori forme
+### F4 — Cijeli HTML forme (zamijeni fajl)
 
-Dodaj na dno `product-bundle-add.component.ts` (ili iznad klase).
+**Fajl:** `product-bundle-add/product-bundle-add.component.html`
 
-```ts
-import {
-  AbstractControl, FormArray, ValidationErrors, ValidatorFn,
-} from '@angular/forms';
+Raspored je isti kao kostur. Dodate su poruke uz polja, tri poruke forme i disabled Sačuvaj. Klasa `form-error` već postoji u scss-u.
 
-function bundleCodeValidator(control: AbstractControl): ValidationErrors | null {
-  const v = (control.value ?? '').toString().trim();
-  if (!v) return { required: true };
-  if (v.length < 5 || v.length > 20) return { length: true };
-  if (!v.startsWith('PAK-')) return { prefix: true };
-  return null;
-}
+```html
+<section class="form-page">
+  <header>
+    <button mat-icon-button title="Nazad" (click)="cancel()"><mat-icon>arrow_back</mat-icon></button>
+    <div>
+      <h1>Novi paket</h1>
+      <p>Unesite podatke paketa i proizvode koji ulaze u njega</p>
+    </div>
+  </header>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <div class="master">
+      <mat-form-field appearance="outline">
+        <mat-label>Oznaka paketa</mat-label>
+        <input matInput formControlName="code" placeholder="PAK-0001" />
+        <mat-hint>5-20 znakova, prefiks PAK-</mat-hint>
+        <mat-error>{{ errorText('code') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Naziv paketa</mat-label>
+        <input matInput formControlName="name" placeholder="Paket za kancelariju" />
+        <mat-error>{{ errorText('name') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Popust (%)</mat-label>
+        <input matInput type="number" step="1" formControlName="discountPercent" />
+        <mat-hint>Cijeli broj od 0 do 50</mat-hint>
+        <mat-error>{{ errorText('discountPercent') }}</mat-error>
+      </mat-form-field>
+    </div>
 
-function bundleNameValidator(control: AbstractControl): ValidationErrors | null {
-  const v = (control.value ?? '').toString().trim();
-  if (!v) return { required: true };
-  if (v.length > 200) return { maxlength: true };
-  return null;
-}
+    <div class="items-header">
+      <div>
+        <h2>Stavke paketa</h2>
+        <span>{{ items.length }} {{ items.length === 1 ? 'stavka' : 'stavki' }}</span>
+      </div>
+      <button mat-stroked-button type="button" (click)="addItem()">
+        <mat-icon>add</mat-icon>Dodaj stavku
+      </button>
+    </div>
+    <div class="column-head">
+      <span></span><span>Proizvod</span><span>Jedinična cijena</span><span>Količina</span
+      ><span>Iznos stavke</span><span></span>
+    </div>
+    <div class="items" formArrayName="items">
+      @for (item of items.controls; track item; let i = $index) {
+        <div class="item-row" [formGroupName]="i">
+          <span class="index">{{ i + 1 }}.</span>
+          <mat-form-field appearance="outline">
+            <mat-label>Proizvod</mat-label>
+            <mat-select formControlName="productId">
+              @for (product of products; track product.id) {
+                <mat-option [value]="product.id">{{ product.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ itemError(i, 'productId') }}</mat-error>
+          </mat-form-field>
+          <div class="readonly">
+            {{ productFor(i) ? (productFor(i)!.price | number: '1.2-2') + ' KM' : '-' }}
+          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Količina</mat-label>
+            <input matInput type="number" step="1" formControlName="quantity" />
+            <mat-error>{{ itemError(i, 'quantity') }}</mat-error>
+          </mat-form-field>
+          <div class="readonly amount">
+            {{ lineAmountFor(i) === null ? '-' : (lineAmountFor(i)! | number: '1.2-2') + ' KM' }}
+          </div>
+          <button mat-icon-button type="button" title="Ukloni" (click)="removeItem(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
 
-function discountValidator(control: AbstractControl): ValidationErrors | null {
-  const v = control.value;
-  if (v === null || v === undefined || v === '') return { required: true };
-  if (!Number.isInteger(Number(v))) return { integer: true };
-  const n = Number(v);
-  if (n < 0 || n > 50) return { range: true };
-  return null;
-}
+    @if (form.hasError('minItems')) {
+      <div class="form-error">
+        <mat-icon>error</mat-icon>
+        Paket mora imati najmanje dvije stavke.
+      </div>
+    }
+    @if (form.hasError('duplicateProducts')) {
+      <div class="form-error">
+        <mat-icon>error</mat-icon>
+        Isti proizvod se ne smije pojaviti više puta.
+      </div>
+    }
+    @if (form.hasError('discountNeedsThree')) {
+      <div class="form-error">
+        <mat-icon>error</mat-icon>
+        Popust veći od 20 % zahtijeva najmanje tri stavke.
+      </div>
+    }
 
-function integerQuantityValidator(control: AbstractControl): ValidationErrors | null {
-  const v = control.value;
-  if (v === null || v === undefined || v === '') return { required: true };
-  if (!Number.isInteger(Number(v))) return { integer: true };
-  const n = Number(v);
-  if (n < 1 || n > 100) return { range: true };
-  return null;
-}
-
-function minItemsValidator(control: AbstractControl): ValidationErrors | null {
-  const items = control.get('items') as FormArray | null;
-  if (!items || items.length < 2) return { minItems: true };
-  return null;
-}
-
-function duplicateProductsValidator(control: AbstractControl): ValidationErrors | null {
-  const items = control.get('items') as FormArray | null;
-  if (!items) return null;
-  const ids = items.controls
-    .map(c => c.get('productId')?.value)
-    .filter((id): id is number => id != null && id !== '');
-  if (ids.length !== new Set(ids).size) return { duplicateProducts: true };
-  return null;
-}
-
-function discountNeedsThreeItems(control: AbstractControl): ValidationErrors | null {
-  const items = control.get('items') as FormArray | null;
-  const raw = control.get('discountPercent')?.value;
-  const discount = Number(raw);
-  if (!items || !Number.isInteger(discount)) return null;
-  if (discount > 20 && items.length < 3) return { discountNeedsThree: true };
-  return null;
-}
+    <div class="summary">
+      <div>
+        <span>Ukupno bez popusta</span
+        ><strong>{{ totalAmount() === null ? '-' : (totalAmount()! | number: '1.2-2') + ' KM' }}</strong>
+      </div>
+      <div class="final">
+        <span>Cijena paketa</span
+        ><strong>{{ bundlePrice() === null ? '-' : (bundlePrice()! | number: '1.2-2') + ' KM' }}</strong>
+      </div>
+    </div>
+    <div class="actions">
+      <button mat-button type="button" (click)="cancel()">Odustani</button>
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        [disabled]="form.invalid || isSaving">
+        <mat-icon>save</mat-icon>Sačuvaj paket
+      </button>
+    </div>
+  </form>
+</section>
 ```
 
-`ValidatorFn` import treba samo ako ga negdje eksplicitno označiš. Ove funkcije su već potpis `ValidatorFn`.
-
-**Zašto form-level za min stavki, duplikat i popust:** PDF traži poruke forme (TODO u HTML-u). CSS klasa `.form-error` već postoji u scss-u.
-
-Prazni redovi se ne broje kao duplikat jedan drugog (`filter` skida `null`).
+Uklanjanje reda nema modal. Dugme Dodaj stavku i Ukloni imaju `type="button"` da ne pošalju formu.
 
 ---
 
-### Korak 15 — Add HTML: greške forme i disabled Sačuvaj
+### F5 — Cijeli TypeScript forme (zamijeni fajl)
 
-**Fajl:** `product-bundle-add.component.html`
+**Fajl:** `product-bundle-add/product-bundle-add.component.ts`
 
-Na oznaku, naziv i popust dodaj `mat-error`. Na proizvod i količinu u redu isto.
+Ovo je jedan fajl: klasa i validatori ispod nje. Ne pravi drugi fajl za validatore i ne lijepi ih dvaput.
 
-Ispod `formArray` bloka (TODO komentar) stavi:
+Reset količine:
 
-```html
-@if (form.hasError('minItems')) {
-  <div class="form-error">
-    <mat-icon>error</mat-icon>
-    Paket mora imati najmanje dvije stavke.
-  </div>
-}
-@if (form.hasError('duplicateProducts')) {
-  <div class="form-error">
-    <mat-icon>error</mat-icon>
-    Isti proizvod se ne smije pojaviti više puta.
-  </div>
-}
-@if (form.hasError('discountNeedsThree')) {
-  <div class="form-error">
-    <mat-icon>error</mat-icon>
-    Popust veći od 20 % zahtijeva najmanje tri stavke.
-  </div>
-}
-```
+- `previousId` kreće od `null`.
+- Prvi odabir (`null` → proizvod) ne briše količinu. Možeš prvo ukucati količinu, pa proizvod.
+- Isti Id ponovo ne briše količinu.
+- Drugi proizvod briše količinu samo tog reda.
+- `emitEvent: false` je obavezan. Bez njega `updateValueAndValidity` iz `valueChanges` zna zavrtiti beskonačnu petlju i stranica se zamrzne.
 
-Primjer `mat-error` na oznaci:
-
-```html
-<mat-error>{{ errorText('code') }}</mat-error>
-```
-
-Na količini unutar reda poruku možeš vezati na taj kontrol:
-
-```html
-<mat-error>{{ itemError(i, 'quantity') }}</mat-error>
-```
-
-Dugme:
-
-```html
-<button
-  mat-flat-button
-  color="primary"
-  type="submit"
-  [disabled]="form.invalid || isSaving">
-  <mat-icon>save</mat-icon>Sačuvaj paket
-</button>
-```
-
-Pregled iznosa u HTML-u već crta `-` kad metoda vrati `null`. Te metode samo implementiraj. Ne računaj ukupno u šablonu.
-
----
-
-### Korak 16 — Add TypeScript: lookup, FormArray, iznosi, reset, save
-
-**Fajl:** `product-bundle-add.component.ts`
-
-Cijeli fajl ispod već ima validatore na dnu. Ako si ih u koraku 14 već nalijepila u isti fajl, nemoj ih pisati drugi put.
-
-Ključna pravila iz PDF-a:
-
-- početno **dvije** prazne stavke (starter u konstruktoru već zove `addItem()` dvaput — zadrži to)
-- lookup `GET /ExamProducts/lookup`
-- `productFor(i)` → proizvod iz lookupa, za readonly cijenu
-- `lineAmountFor(i)` → cijena × količina samo kad je red kompletan (proizvod + cijeli broj 1–100); inače `null`
-- `totalAmount()` i `bundlePrice()` → broj samo kad su **svi** redovi kompletni i popust ispravan; inače `null`
-- promjena proizvoda **u tom redu** briše količinu **samo ako je prije već bio odabran drugi proizvod**
-- prvi izbor u praznom redu **ne** briše količinu
-- ponovni izbor istog Id-a **ne** briše količinu
-- drugi redovi i zaglavlje ostaju
-- `updateValueAndValidity` poslije add/remove
-- uspjeh: toast + lista; greška: toast, ostani, `isSaving = false`
+Pregled iznosa je samo prikaz. U POST idu `productId` i `quantity`, ne cijena. Lista poslije snimanja pokazuje backend iznose.
 
 ```ts
 import { Component, inject, OnInit } from '@angular/core';
 import {
-  AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, Validators,
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ExamProductsApiService } from '../../../../../api-services/exam-products/exam-products-api.service';
 import { ExamProductLookupItem } from '../../../../../api-services/exam-products/exam-products-api.models';
+import { ExamProductsApiService } from '../../../../../api-services/exam-products/exam-products-api.service';
 import { ProductBundlesApiService } from '../../../../../api-services/product-bundles/product-bundles-api.service';
-import { ToasterService } from '../../../../../core/services/toaster.service';
 import { getErrorMessage } from '../../../../../core/interceptors/error-logging-interceptor.service';
+import { ToasterService } from '../../../../../core/services/toaster.service';
 
 @Component({
   selector: 'app-product-bundle-add',
@@ -1159,7 +1083,9 @@ export class ProductBundleAddComponent implements OnInit {
       discountPercent: [0 as number | null, [discountValidator]],
       items: this.fb.array<FormGroup>([]),
     },
-    { validators: [minItemsValidator, duplicateProductsValidator, discountNeedsThreeItems] },
+    {
+      validators: [minItemsValidator, duplicateProductsValidator, discountNeedsThreeItems],
+    },
   );
 
   constructor() {
@@ -1187,24 +1113,24 @@ export class ProductBundleAddComponent implements OnInit {
     let previousId: number | null = null;
     group.controls.productId.valueChanges.subscribe((id) => {
       if (previousId != null && id !== previousId) {
-        group.controls.quantity.reset(null);
+        group.controls.quantity.reset(null, { emitEvent: false });
       }
       previousId = id;
-      this.form.updateValueAndValidity();
+      this.form.updateValueAndValidity({ emitEvent: false });
     });
 
     this.items.push(group);
-    this.form.updateValueAndValidity();
+    this.form.updateValueAndValidity({ emitEvent: false });
   }
 
   removeItem(index: number): void {
     this.items.removeAt(index);
-    this.form.updateValueAndValidity();
+    this.form.updateValueAndValidity({ emitEvent: false });
   }
 
   productFor(index: number): ExamProductLookupItem | undefined {
     const id = this.items.at(index).controls['productId'].value;
-    return this.products.find(p => p.id === id);
+    return this.products.find((product) => product.id === id);
   }
 
   lineAmountFor(index: number): number | null {
@@ -1213,29 +1139,39 @@ export class ProductBundleAddComponent implements OnInit {
     if (!product || quantity === null || quantity === undefined || quantity === '') {
       return null;
     }
-    const q = Number(quantity);
-    if (!Number.isInteger(q) || q < 1 || q > 100) return null;
-    return Math.round(product.price * q * 100) / 100;
+    const parsed = Number(quantity);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+      return null;
+    }
+    return round2(product.price * parsed);
   }
 
   totalAmount(): number | null {
-    if (this.items.length < 2) return null;
+    if (this.items.length === 0) {
+      return null;
+    }
     let sum = 0;
     for (let i = 0; i < this.items.length; i++) {
       const line = this.lineAmountFor(i);
-      if (line === null) return null;
+      if (line === null) {
+        return null;
+      }
       sum += line;
     }
-    return Math.round(sum * 100) / 100;
+    return round2(sum);
   }
 
   bundlePrice(): number | null {
     const total = this.totalAmount();
     const raw = this.form.controls.discountPercent.value;
-    if (total === null || raw === null || raw === undefined) return null;
+    if (total === null || raw === null || raw === undefined) {
+      return null;
+    }
     const discount = Number(raw);
-    if (!Number.isInteger(discount) || discount < 0 || discount > 50) return null;
-    return Math.round((total * (100 - discount)) ) / 100;
+    if (!Number.isInteger(discount) || discount < 0 || discount > 50) {
+      return null;
+    }
+    return round2((total * (100 - discount)) / 100);
   }
 
   cancel(): void {
@@ -1245,20 +1181,18 @@ export class ProductBundleAddComponent implements OnInit {
   save(): void {
     if (this.form.invalid || this.isSaving) {
       this.form.markAllAsTouched();
-      this.items.controls.forEach(c => c.markAllAsTouched());
+      this.items.controls.forEach((group) => group.markAllAsTouched());
       return;
     }
 
     this.isSaving = true;
-    const v = this.form.getRawValue();
-
     this.api.create({
-      code: (v.code ?? '').trim(),
-      name: (v.name ?? '').trim(),
-      discountPercent: Number(v.discountPercent),
-      items: (v.items ?? []).map((item: { productId: number | null; quantity: number | null }) => ({
-        productId: Number(item.productId),
-        quantity: Number(item.quantity),
+      code: String(this.form.controls.code.value ?? '').trim(),
+      name: String(this.form.controls.name.value ?? '').trim(),
+      discountPercent: Number(this.form.controls.discountPercent.value),
+      items: this.items.controls.map((group) => ({
+        productId: Number(group.controls['productId'].value),
+        quantity: Number(group.controls['quantity'].value),
       })),
     }).subscribe({
       next: () => {
@@ -1274,55 +1208,64 @@ export class ProductBundleAddComponent implements OnInit {
   }
 
   errorText(name: 'code' | 'name' | 'discountPercent'): string {
-    const c = this.form.get(name);
-    if (!c || !c.errors || !(c.touched || c.dirty)) return '';
-    if (c.errors['required']) return 'Polje je obavezno.';
-    if (c.errors['length']) return 'Oznaka mora imati 5 do 20 znakova.';
-    if (c.errors['prefix']) return 'Oznaka mora počinjati sa PAK-.';
-    if (c.errors['maxlength']) return 'Naziv smije imati najviše 200 znakova.';
-    if (c.errors['integer'] || c.errors['range']) return 'Popust mora biti cijeli broj od 0 do 50.';
+    const control = this.form.get(name);
+    if (!control || !control.errors) {
+      return '';
+    }
+    if (control.errors['required']) return 'Polje je obavezno.';
+    if (control.errors['length']) return 'Oznaka mora imati 5 do 20 znakova.';
+    if (control.errors['prefix']) return 'Oznaka mora počinjati sa PAK-.';
+    if (control.errors['maxlength']) return 'Naziv smije imati najviše 200 znakova.';
+    if (control.errors['integer'] || control.errors['range']) {
+      return 'Popust mora biti cijeli broj od 0 do 50.';
+    }
     return 'Neispravna vrijednost.';
   }
 
-  itemError(index: number, name: string): string {
-    const c = this.items.at(index).get(name);
-    if (!c || !c.errors || !(c.touched || c.dirty)) return '';
+  itemError(index: number, name: 'productId' | 'quantity'): string {
+    const control = this.items.at(index).get(name);
+    if (!control || !control.errors) {
+      return '';
+    }
     if (name === 'quantity') return 'Količina mora biti cijeli broj od 1 do 100.';
-    if (c.errors['required']) return 'Proizvod je obavezan.';
-    return 'Neispravna vrijednost.';
+    return 'Proizvod je obavezan.';
   }
 }
 
+function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 function bundleCodeValidator(control: AbstractControl): ValidationErrors | null {
-  const v = (control.value ?? '').toString().trim();
-  if (!v) return { required: true };
-  if (v.length < 5 || v.length > 20) return { length: true };
-  if (!v.startsWith('PAK-')) return { prefix: true };
+  const value = String(control.value ?? '').trim();
+  if (!value) return { required: true };
+  if (value.length < 5 || value.length > 20) return { length: true };
+  if (!value.startsWith('PAK-')) return { prefix: true };
   return null;
 }
 
 function bundleNameValidator(control: AbstractControl): ValidationErrors | null {
-  const v = (control.value ?? '').toString().trim();
-  if (!v) return { required: true };
-  if (v.length > 200) return { maxlength: true };
+  const value = String(control.value ?? '').trim();
+  if (!value) return { required: true };
+  if (value.length > 200) return { maxlength: true };
   return null;
 }
 
 function discountValidator(control: AbstractControl): ValidationErrors | null {
-  const v = control.value;
-  if (v === null || v === undefined || v === '') return { required: true };
-  if (!Number.isInteger(Number(v))) return { integer: true };
-  const n = Number(v);
-  if (n < 0 || n > 50) return { range: true };
+  const raw = control.value;
+  if (raw === null || raw === undefined || raw === '') return { required: true };
+  const value = Number(raw);
+  if (!Number.isInteger(value)) return { integer: true };
+  if (value < 0 || value > 50) return { range: true };
   return null;
 }
 
 function integerQuantityValidator(control: AbstractControl): ValidationErrors | null {
-  const v = control.value;
-  if (v === null || v === undefined || v === '') return { required: true };
-  if (!Number.isInteger(Number(v))) return { integer: true };
-  const n = Number(v);
-  if (n < 1 || n > 100) return { range: true };
+  const raw = control.value;
+  if (raw === null || raw === undefined || raw === '') return { required: true };
+  const value = Number(raw);
+  if (!Number.isInteger(value)) return { integer: true };
+  if (value < 1 || value > 100) return { range: true };
   return null;
 }
 
@@ -1336,7 +1279,7 @@ function duplicateProductsValidator(control: AbstractControl): ValidationErrors 
   const items = control.get('items') as FormArray | null;
   if (!items) return null;
   const ids = items.controls
-    .map(c => c.get('productId')?.value)
+    .map((group) => group.get('productId')?.value)
     .filter((id): id is number => id != null && id !== '');
   if (ids.length !== new Set(ids).size) return { duplicateProducts: true };
   return null;
@@ -1344,202 +1287,132 @@ function duplicateProductsValidator(control: AbstractControl): ValidationErrors 
 
 function discountNeedsThreeItems(control: AbstractControl): ValidationErrors | null {
   const items = control.get('items') as FormArray | null;
-  const raw = control.get('discountPercent')?.value;
-  const discount = Number(raw);
+  const discount = Number(control.get('discountPercent')?.value);
   if (!items || !Number.isInteger(discount)) return null;
   if (discount > 20 && items.length < 3) return { discountNeedsThree: true };
   return null;
 }
 ```
 
-**Zašto `previousId` kreće od `null`:** PDF: *„ni prvi izbor proizvoda u redu koji još nema proizvod“* ne resetuje unos. Reset ide tek kad `previousId` već ima vrijednost i novi Id je drugačiji. Isti Id ponovo ne dira količinu.
+`getErrorMessage` čita `error.error.message`. Interceptor samo loguje. Toast uspjeha i greške ide iz `save()`.
 
-**Zašto preview `Math.round`:** samo prikaz (3 boda). Backend `MidpointRounding.AwayFromZero` je autoritativan (7 bodova). Lista poslije snimanja mora pokazati backend iznose, ne FE preview.
-
-**`bundlePrice` formula:** `Math.round(total * (100 - discount)) / 100` je isto što i zaokruživanje `total * (100 - discount) / 100` na dvije decimale za pozitivne iznose. Primjer 400 i 25 % daje 300,00.
-
-**Payload namjerno nema cijenu.**
-
-### Provjera
-
-1. Dropdown proizvoda nije prazan. Na startu su dva prazna reda, ukupno je `-`.
-2. Tastatura × 3 → 60,00. Dok je drugi red prazan, ukupno je `-`.
-3. Monitor × 2 i Mis × 4, popust 25 → ukupno 400,00, cijena paketa 300,00.
-4. U prvom redu ukucaj količinu **prije** proizvoda, pa odaberi proizvod: količina ostaje.
-5. Promijeni taj proizvod u drugi: količina tog reda se briše, drugi redovi ne.
-6. Isti proizvod u dva reda → form error, Sačuvaj sivo, količine se ne sabiraju.
-7. Popust 25 uz dvije stavke → form error. Popust 20 uz dvije → Sačuvaj smije biti aktivan.
-8. Obriši red dok ne ostane jedan → poruka o dvije stavke. Uklanjanje **nema** modal.
-9. Snimi → lista pokazuje backend `itemsCount`, `totalAmount`, `bundlePrice`.
-10. Namjerni dupli `PAK-0001` → 409 toast, forma ostaje, dugme opet klikabilno.
+Poslije 409 ne zovi `this.form.reset()`. Unosi moraju ostati. `isSaving = false` u `error` ponovo uključuje Sačuvaj.
 
 ---
 
-## 12. Vizuelni tok rješenja
+## 8. Kako testirati
 
-```
-[Lista prazna] --Novi paket--> [Add FormArray, 2 prazne stavke]
-                                    |
-                                    | lookup proizvoda (prikaz cijene)
-                                    | POST { code, name, discountPercent, items[] }
-                                    v
-                             Handler: unique, duplikat, popust>20,
-                                      proizvodi iz baze, Round cijene,
-                                      jedan SaveChanges
-                                    |
-                       uspjeh ------+------ greška
-                          |                    |
-                   toast + lista          toast, isSaving=false,
-                   novi red s BE          unosi ostaju
-                   ItemsCount/Total/BundlePrice
-```
+Proizvodi iz seeda. Zaliha se ne gleda. Slušalice imaju zalihu 0 i paket za njih i dalje prolazi.
 
-Atomičnost:
+| Naziv | Cijena |
+|-------|--------|
+| Tastatura | 20.00 |
+| Mis | 10.00 |
+| Monitor | 150.00 |
+| USB memorija | 12.50 |
+| Slusalice | 50.00 |
+| Web kamera | 40.00 |
+| USB kabl | 5.00 |
+| Adapter | 8.00 |
 
-```
-bilo koja 400/409  →  nijedan INSERT u ProductBundles niti ProductBundleItems
-sve OK             →  roditelj + sve stavke u jednom SaveChangesAsync
-```
+### Forma, primjer 400 / 300
 
----
+1. Otvori Novi paket. Dva prazna reda. Ukupno je `-`. Sačuvaj je sivo.
+2. Tastatura, količina 3 → iznos 60,00. Drugi red prazan → ukupno i dalje `-`.
+3. Monitor × 2 i Mis × 4, popust 25. Ukupno 400,00. Cijena paketa 300,00.
+4. Oznaka `PAK-0002`, naziv `Paket za kancelariju`, snimi.
+5. Lista: 3 stavke, 400,00 KM, 25 %, 300,00 KM, današnji datum. Brojevi su iz API-ja, ne iz forme.
 
-## 13. Kako testirati
+### Reset količine
 
-U seedu **nema** paketa. Proizvodi:
+1. U prazan red prvo ukucaj 4, pa odaberi Mis. Količina **ostaje** 4.
+2. Promijeni Mis u Monitor. Količina tog reda se briše. Drugi redovi i zaglavlje ostaju.
+3. Ponovo odaberi Monitor. Količina koju si u međuvremenu ukucala ostaje.
 
-| Naziv | Cijena | Zaliha (ne diraš je) |
-|-------|--------|----------------------|
-| Tastatura | 20.00 | 10 |
-| Mis | 10.00 | 50 |
-| Monitor | 150.00 | 50 |
-| USB memorija | 12.50 | 15 |
-| Slusalice | 50.00 | 0 |
-| Web kamera | 40.00 | 6 |
-| USB kabl | 5.00 | 20 |
-| Adapter | 8.00 | 50 |
+### Greške forme
 
-Zaliha 0 na Slušalicama **ne smije** spriječiti paket — paket ne gleda zalihu.
+| Šta uradiš | Šta vidiš |
+|------------|-----------|
+| `pak-0001` | poruka da oznaka mora počinjati sa `PAK-`, Sačuvaj sivo |
+| obrišeš red dok ne ostane jedan | „najmanje dvije stavke“, bez modala |
+| isti proizvod u dva reda | „ne smije pojaviti više puta“, količine se ne saberu |
+| popust 25 i tačno dva reda | „zahtijeva najmanje tri stavke“, Sačuvaj sivo |
+| popust 20 i dva kompletna reda | Sačuvaj smije biti uključen |
+| količina 101 ili 1.5 | poruka uz količinu, iznos reda je `-` |
+| popust 51 | poruka uz popust |
 
-### Brzi scenario (PDF 400,00 / 300,00)
+### Greške backenda
 
-1. Tastatura × 3 + Monitor × 2 + Mis × 4
-2. Popust 25
-3. Preview: 60 + 300 + 40 = 400,00; cijena paketa 300,00
-4. Snimi `PAK-0001`
-5. Lista: stavki 3, ukupno 400,00 KM, popust 25 %, cijena paketa 300,00 KM, datum danas
-6. U SSMS: 1 red `ProductBundles`, 3 reda `ProductBundleItems`
-7. `Products.StockQuantity` i `Price` **isti** kao prije
+Namjerno snimi drugi paket sa oznakom koja već postoji (`PAK-0001`). Toast mora biti rečenica sa backenda („Oznaka paketa već postoji.“), ne generički „Conflict“. Forma ostaje popunjena i Sačuvaj se opet može kliknuti.
 
-### Paging
+### Paginacija
 
-Snimi 6 paketa (`PAK-0001` … `PAK-0006`). Strana 5+1. Najnoviji je prvi.
-
-### Konflikti
-
-| Ulaz | HTTP |
-|------|------|
-| `pak-0001` | 400 |
-| jedna stavka | 400 |
-| količina 101 ili 0 | 400 |
-| popust 51 ili −1 | 400 |
-| prazan naziv | 400 |
-| isti broj `PAK-0001` / `pak-0001` unique | 409 na drugi pokušaj validnog `PAK-0001` |
-| dva ista proizvoda | 409 |
-| popust 25 i tačno dvije stavke | 409 |
-| popust 20 i dvije stavke | prolazi |
-| nepostojeći productId | 400 |
+Snimi šest paketa. Strana 1 ima pet, strana 2 jedan. `length` paginatora je ukupan broj, ne broj redova na stranici.
 
 ---
 
-## 14. Najčešće greške i debug
+## 9. Najčešće greške
 
-| Simptom | Uzrok | Šta uraditi |
-|---------|-------|-------------|
-| DEMO redovi | `load()` prazan | spoji `api.list` |
-| Paginator ne radi | šalješ `pageIndex` kao page | `page = pageIndex + 1` |
-| 500 pri POST | nema migracije / nema DbSet | `ProductBundleItems` tabela + oba DbSet-a |
-| 500 „FK“ | nisi provjerio postojanje proizvoda | 400 *prije* SaveChanges |
-| Stavke se ne snime | samo `Add(bundle)` bez items | `ctx.ProductBundleItems.Add` ili `bundle.Items.Add` |
-| Total 0 | zaboravio si setovati roditelja poslije petlje | `TotalAmount` i `BundlePrice` prije `SaveChanges` |
-| BundlePrice 3 umjesto 300 | `/ 100` bez `m` | `/ 100m` i `Math.Round(..., AwayFromZero)` |
-| Unique ne vidi `pak-0001` vs `PAK-0001` | nisi `ToLower` | unique je case-insensitive; prefix je case-sensitive |
-| Popust 20 sa 2 stavke pada | uslov `>= 20` | PDF: **veći od** 20 |
-| Duplikat se spoji | sabrao količine | zabranjeno; 409, ništa u bazi |
-| Prvi izbor briše količinu | reset čim `id !== previous` a previous je null | reset samo ako `previousId != null` |
-| Reset svih količina | `valueChanges` na cijeloj formi | samo taj red |
-| Cijena s FE u bazi | stavio `unitPrice` na command | obriši; čitaj `product.Price` |
-| Zaliha pala | kopirao narudžbu | **ne** diraj StockQuantity |
-| Toast generički 409 | nisi `getErrorMessage` | `error.error.message` |
-| Dugme ostane disabled poslije greške | `isSaving` ostao true | u `error:` stavi `false` |
-| `CreatedAtAction` GetById ne postoji | nema get endpointa | `nameof(List)` kao u koraku 10 |
-| Add-Migration ne vidi entitet | nema DbSet ili config nije u Infrastructure | oba DbSet-a + `IEntityTypeConfiguration` |
-| Namespace `Catelog` | tipfeler u starteru | koristi ga u novom configu, ne preimenuj stare fajlove |
+| Simptom | Uzrok |
+|---------|--------|
+| I dalje piše DEMO-0001 | nisi zamijenila `rows` i `load()` |
+| Prazna lista baci toast | `next` tretiraš kao grešku kad je `items` prazan |
+| Stranica 2 prazna iako ima 6 | šalješ `pageIndex` (0) umjesto `pageIndex + 1` |
+| 500 na POST | nema tabele ili nema `DbSet` na oba mjesta |
+| 500 FK | nisi provjerila proizvod prije `SaveChanges` |
+| Stavke se ne upišu | `Add` samo na roditelju, bez `ProductBundleItems.Add` |
+| Cijena paketa 3 umjesto 300 | napisala si `/ 100` umjesto `/ 100m` |
+| `pak-0001` prođe | prefix mora biti `StartsWith("PAK-")`, ordinal, bez `ToLower` |
+| `PAK-0001` i `pak-0001` oba prođu kao dva paketa | unique mora `Trim` + `ToLower` |
+| Popust 20 sa dvije stavke pada | uslov je `> 20`, ne `>= 20` |
+| Dupli proizvod se spoji u jedan red | zabranjeno; 409 i ništa u bazi |
+| Prvi izbor proizvoda obriše količinu | reset radiš i kad je stari Id `null` |
+| Stranica se zamrzne na odabir proizvoda | `updateValueAndValidity()` bez `{ emitEvent: false }` |
+| U bazi je cijena sa frontenda | `unitPrice` je na commandu |
+| Zaliha se smanjila | dirala si `StockQuantity` |
+| Toast je „Conflict“ ili „Validation failed:“ | nisi `getErrorMessage`, ili `new ValidationException("tekst")` |
+| Poslije greške Sačuvaj ostane sivo | u `error` nisi vratila `isSaving = false` |
+| Druga migracija se ne može primijeniti | već postoji `ProductBundleItems`; ne pravi novu |
 
 ---
 
-## 15. Završna checklista prije predaje
+## 10. Checklista
 
 ### Backend
 
-- [ ] `ProductBundleItemEntity` + `Items` na roditelju
-- [ ] Restrict na Product, Cascade na paket, `WithMany()`
-- [ ] DbSet u Context **i** `IAppDbContext`
-- [ ] Migracija primijenjena, tabela `ProductBundleItems` postoji
-- [ ] POST `/ProductBundles` vraća Id
-- [ ] Body samo code, name, discountPercent, items[].productId/quantity
+- [ ] `ProductBundleItemEntity` i `Items` na roditelju
+- [ ] Restrict na proizvod, Cascade na paket, `WithMany()`
+- [ ] `DbSet` u contextu i u `IAppDbContext`
+- [ ] jedna migracija, tabela `ProductBundleItems` postoji
+- [ ] POST vraća Id
+- [ ] body nema cijene ni iznose
 - [ ] `UnitPrice = Product.Price`
-- [ ] `LineAmount = Round(qty * price, 2, AwayFromZero)`
-- [ ] `ItemsCount`, `TotalAmount`, `BundlePrice` na roditelju
-- [ ] `CreatedAtUtc` je serverski (interceptor), nije s klijenta
-- [ ] Unique oznaka Trim+ToLower → 409
-- [ ] Dupli proizvod → 409, bez spajanja, bez snimanja
-- [ ] Popust > 20 i manje od 3 stavke → 409; popust 20 sa 2 prolazi
-- [ ] Manje od 2 stavke, loš prefix, količina van 1–100 → 400
-- [ ] Nepostojeći proizvod → 400, ne 500
-- [ ] Jedan `SaveChangesAsync` poslije svih provjera
-- [ ] Zaliha i prodajna cijena proizvoda nepromijenjene
-- [ ] List handler nedirnut
+- [ ] `LineAmount`, `TotalAmount`, `BundlePrice` preko `MidpointRounding.AwayFromZero`
+- [ ] `ItemsCount` je broj stavki
+- [ ] `CreatedAtUtc` piše interceptor, ne klijent
+- [ ] unique oznaka je 409
+- [ ] dupli proizvod je 409 i ništa nije snimljeno
+- [ ] popust veći od 20 sa manje od 3 stavke je 409
+- [ ] manje od 2 stavke, loš prefix i količina van 1–100 su 400
+- [ ] nepostojeći proizvod je 400
+- [ ] jedan `SaveChangesAsync` poslije svih provjera
+- [ ] zaliha i prodajna cijena proizvoda iste kao prije
+- [ ] list handler nedirnut
 
 ### Frontend
 
-- [ ] Nema DEMO redova; prazna lista nije toast
-- [ ] Paginator 5 i 10, `length = totalItems`
-- [ ] Iznosi `1.2-2`, popust kao cijeli broj sa %, datum `dd.MM.yyyy`
-- [ ] Dvije početne stavke, add/remove bez modala
-- [ ] Lookup puni dropdown; cijena i iznos su readonly
-- [ ] Nepotpun red je `-`; ukupno i cijena paketa samo kad su svi redovi kompletni
-- [ ] Prvi izbor proizvoda ne briše količinu; promjena na drugi proizvod briše samo taj red
-- [ ] Validatori: `PAK-`, naziv, popust 0–50, min 2 stavke, količina 1–100, duplikat, popust > 20
-- [ ] Sačuvaj disabled dok je invalid ili `isSaving`
-- [ ] Uspjeh: toast + lista. Greška: toast, unosi ostaju, `isSaving = false`
-- [ ] `node_modules` obrisan prije ZIP-a
-
----
-
-## 16. Kako razmišljati na ispitu
-
-1. Prvo migracija i POST u Swaggeru. Bez tabele stavki ostatak ne nosi bodove snimanja.
-2. Lista je već gotova na backendu. Ne prepisuj je „da liči na Modul 1“.
-3. Svako pravilo ima svoj HTTP kod:
-   - format, raspon, manje od dvije stavke, proizvod ne postoji → **400**
-   - dupla oznaka, dupli proizvod, popust veći od 20 % uz premalo stavki → **409**
-4. Frontend preview i backend račun su dva boda. Lista mora pokazati ono što je backend snimio.
-5. Kad zapneš na resetu količine, pročitaj rečenicu iz PDF-a još jednom: prvi izbor i isti Id ne brišu unos.
-
-Ako ostane 10 minuta: snimi šest paketa i provjeri drugu stranicu, pa jedan 409 (dupli kod) da toast nije generički.
-
----
-
-## 17. Rječnik pojmova
-
-| Pojam | Značenje ovdje |
-|-------|----------------|
-| Paket | Zaglavlje `ProductBundles`: oznaka, naziv, popust, broj stavki, dva iznosa |
-| Stavka | Red `ProductBundleItems`: proizvod, količina, snimljena cijena, iznos reda |
-| Snimak | `UnitPrice` upisan u trenutku create; kasnija promjena `Product.Price` ga ne dira |
-| Ukupno bez popusta | `TotalAmount`, suma iznosa stavki |
-| Cijena paketa | `BundlePrice`, ukupno poslije popusta |
-| FormArray | Angular niz `FormGroup` stavki unutar jedne forme |
-| Kompletan red | Odabran proizvod i količina cijeli broj 1–100 |
-| CQRS ovdje | Postojeći List query + tvoj Create command |
-| Atomičnost | Ili se snimi cijeli dokument, ili ništa |
+- [ ] nema DEMO redova
+- [ ] prazna lista nije toast
+- [ ] paginator 5 i 10, total sa backenda
+- [ ] dvije početne stavke
+- [ ] lookup puni dropdown
+- [ ] nepotpun red je `-`
+- [ ] ukupno i cijena paketa samo kad su svi redovi kompletni
+- [ ] prvi izbor i isti Id ne brišu količinu
+- [ ] promjena proizvoda briše samo taj red
+- [ ] poruke: `PAK-`, naziv, popust, min 2, duplikat, popust > 20, količina
+- [ ] Sačuvaj disabled dok je forma neispravna ili `isSaving`
+- [ ] POST šalje samo code, name, discountPercent, productId, quantity
+- [ ] uspjeh: toast i lista
+- [ ] greška: toast, unosi ostaju, dugme se vrati
+- [ ] nema edita, brisanja ni modala
