@@ -448,6 +448,8 @@ Ovdje idu format i rasponi. Dupla oznaka, dupli proizvod i pravilo popusta **ne 
 
 `pak-0001` pada (prefix je case-sensitive). `PAK-0001` prolazi ovaj validator.
 
+Isti oblik kao validator nabavke: `CascadeMode.Stop`, posebno `Must` za dužinu i posebno za prefiks, posebna poruka za svako pravilo.
+
 ```csharp
 namespace Market.Application.Modules.Catalog.ProductBundles.Commands.Create;
 
@@ -458,19 +460,15 @@ public sealed class CreateProductBundleCommandValidator : AbstractValidator<Crea
         RuleFor(x => x.Code)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Oznaka je obavezna.")
-            .Must(code =>
-            {
-                var value = code.Trim();
-                return value.Length is >= 5 and <= ProductBundleEntity.Constraints.CodeMaxLength
-                    && value.StartsWith("PAK-", StringComparison.Ordinal);
-            })
-            .WithMessage("Oznaka mora imati 5 do 20 znakova i počinjati sa PAK-.");
+            .Must(code => code.Trim().Length is >= 5 and <= 20)
+                .WithMessage("Oznaka mora imati 5 do 20 znakova.")
+            .Must(code => code.Trim().StartsWith("PAK-", StringComparison.Ordinal))
+                .WithMessage("Oznaka mora počinjati sa PAK-.");
 
         RuleFor(x => x.Name)
             .Cascade(CascadeMode.Stop)
-            .Must(name => !string.IsNullOrWhiteSpace(name))
-                .WithMessage("Naziv je obavezan.")
-            .Must(name => name!.Trim().Length <= ProductBundleEntity.Constraints.NameMaxLength)
+            .NotEmpty().WithMessage("Naziv je obavezan.")
+            .Must(name => name.Trim().Length <= ProductBundleEntity.Constraints.NameMaxLength)
                 .WithMessage("Naziv smije imati najviše 200 znakova.");
 
         RuleFor(x => x.DiscountPercent)
@@ -480,24 +478,22 @@ public sealed class CreateProductBundleCommandValidator : AbstractValidator<Crea
             .WithMessage("Popust mora biti cijeli broj od 0 do 50.");
 
         RuleFor(x => x.Items)
-            .NotNull()
-            .Must(items => items != null && items.Count >= ProductBundleEntity.Constraints.ItemsMin)
-            .WithMessage("Paket mora imati najmanje dvije stavke.");
+            .Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("Paket mora imati najmanje dvije stavke.")
+            .Must(items => items.Count >= ProductBundleEntity.Constraints.ItemsMin)
+                .WithMessage("Paket mora imati najmanje dvije stavke.");
 
-        When(x => x.Items != null, () =>
+        RuleForEach(x => x.Items).ChildRules(item =>
         {
-            RuleForEach(x => x.Items).ChildRules(item =>
-            {
-                item.RuleFor(i => i.ProductId)
-                    .GreaterThan(0)
-                    .WithMessage("Proizvod je obavezan.");
+            item.RuleFor(i => i.ProductId)
+                .GreaterThan(0)
+                .WithMessage("Proizvod je obavezan.");
 
-                item.RuleFor(i => i.Quantity)
-                    .InclusiveBetween(
-                        ProductBundleEntity.Constraints.QuantityMin,
-                        ProductBundleEntity.Constraints.QuantityMax)
-                    .WithMessage("Količina mora biti cijeli broj od 1 do 100.");
-            });
+            item.RuleFor(i => i.Quantity)
+                .InclusiveBetween(
+                    ProductBundleEntity.Constraints.QuantityMin,
+                    ProductBundleEntity.Constraints.QuantityMax)
+                .WithMessage("Količina mora biti cijeli broj od 1 do 100.");
         });
     }
 }
